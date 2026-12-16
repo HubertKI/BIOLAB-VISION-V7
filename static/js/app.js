@@ -1,0 +1,31 @@
+// ==========================================================================
+// BIOLAB NEBULA 7.0 — REGISTRE MODULAIRE PRINCIPAL (static/js/app.js)
+// Conforme à l'architecture cible Section 1.2 (Pages 2–3 du cahier des charges) :
+// Coordonne les 9 modules front-end spécialisés autour du noyau applicatif.
+// ==========================================================================
+
+window.BIOLAB_NEBULA_ARCHITECTURE = {
+  version: "7.0-NEBULA-FINAL",
+  designSystem: "BIOLAB NEBULA – Design System 7.0",
+  coreBackendModules: [
+    "core/database.py",
+    "core/authentication.py",
+    "core/permissions.py",
+    "core/backup.py",
+    "core/audit.py",
+    "core/spaces_services.py",
+    "core/nebula_engine.py",
+  ],
+  frontendModules: [
+    "js/app.js",
+    "js/navigation.js",
+    "js/dashboard.js",
+    "js/students.js",
+    "js/pedagogy.js",
+    "js/finance.js",
+    "js/documents.js",
+    "js/synchronization.js",
+    "js/notifications.js",
+    "js/system_admin.js",
+  ],
+};

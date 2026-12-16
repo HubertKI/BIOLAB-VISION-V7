@@ -1,0 +1,84 @@
+/* ==========================================================================
+   BIOLAB NEBULA – DESIGN SYSTEM 7.0 · TOKENS OFFICIELS
+   Principe directeur : Moderniser sans casser, enrichir sans compliquer,
+   animer sans ralentir.
+   ========================================================================== */
+
+:root {
+  /* Palette Principale BIOLAB NEBULA 7.0 */
+  --nebula-midnight: #080F20;       /* Arrière-plan principal */
+  --nebula-deep-space: #111B32;     /* Panneaux et navigation */
+  --nebula-deep-elevated: #162340;  /* Cartes surélevées */
+  --nebula-electric-blue: #2563EB;  /* Actions principales */
+  --nebula-electric-hover: #1D4ED8;
+  --nebula-neon-cyan: #22D3EE;      /* Lumière et accent */
+  --nebula-neon-emerald: #10B981;   /* Validation et réussite */
+  --nebula-emerald-hover: #059669;
+  --nebula-violet-pulse: #8B5CF6;   /* Données et analyses */
+  --nebula-amber-glow: #F59E0B;     /* Alertes et attention */
+  --nebula-danger: #EF4444;         /* Critique / Erreur */
+  --nebula-ice-white: #EAF2FF;      /* Texte principal sombre */
+  --nebula-text-soft: #9FB2D4;      /* Texte secondaire sombre */
+  --nebula-text-dim: #6B82AC;       /* Légendes discrètes */
+
+  /* Effets Glassmorphism & Lueurs Néon Contrôlées */
+  --nebula-glass-bg: rgba(17, 27, 50, 0.78);
+  --nebula-glass-strong: rgba(12, 20, 39, 0.90);
+  --nebula-border: rgba(34, 211, 238, 0.16);
+  --nebula-border-subtle: rgba(148, 163, 184, 0.16);
+  --nebula-border-active: rgba(34, 211, 238, 0.55);
+
+  --nebula-glow-cyan: 0 0 18px rgba(34, 211, 238, 0.24);
+  --nebula-glow-blue: 0 8px 24px rgba(37, 99, 235, 0.34);
+  --nebula-glow-emerald: 0 8px 22px rgba(16, 185, 129, 0.28);
+  --nebula-glow-violet: 0 8px 22px rgba(139, 92, 246, 0.28);
+  --nebula-shadow-panel: 0 14px 36px rgba(3, 8, 20, 0.52);
+
+  /* Compatibilité ascendante avec les variables existantes v6.0 */
+  --navy-900: #080F20;
+  --navy-800: #111B32;
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --primary-soft: rgba(37, 99, 235, 0.16);
+  --emerald: #10B981;
+  --emerald-soft: rgba(16, 185, 129, 0.16);
+  --amber: #F59E0B;
+  --amber-soft: rgba(245, 158, 11, 0.16);
+  --danger: #EF4444;
+  --danger-soft: rgba(239, 68, 68, 0.16);
+  --sky: #22D3EE;
+  --sky-soft: rgba(34, 211, 238, 0.15);
+
+  /* Typographie locale 100% hors-ligne */
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
+  --font-serif: "Times New Roman", Georgia, Cambria, serif;
+
+  /* Dimensions & Rayons */
+  --sidebar-width: 272px;
+  --sidebar-collapsed-width: 74px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  /* Durées maîtrisées (150 à 350 ms) */
+  --dur-fast: 160ms;
+  --dur-normal: 240ms;
+  --dur-smooth: 320ms;
+  --ease-nebula: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: var(--font-sans);
+  background-color: var(--nebula-midnight);
+  color: var(--nebula-ice-white);
+  -webkit-font-smoothing: antialiased;
+}

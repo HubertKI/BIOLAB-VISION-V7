@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BIOLAB_VISION 7.0 · NEBULA — CEG de Diabo</title>
+  <link rel="stylesheet" href="/styles/tokens.css?v=nebula_7_1_complete" />
+  <link rel="stylesheet" href="/styles/animations.css?v=nebula_7_1_complete" />
+  <link rel="stylesheet" href="/styles/layout.css?v=nebula_7_1_complete" />
+  <link rel="stylesheet" href="/styles/components.css?v=nebula_7_1_complete" />
+  <link rel="stylesheet" href="/styles/themes.css?v=nebula_7_1_complete" />
+</head>
+<body data-surface="hybrid">
+  <!-- 1. NEBULA INTRO + ORBITAL LOGO + ENERGY SWEEP -->
+  <div id="biolab-splash" class="no-print">
+    <div class="splash-orb orb-1"></div>
+    <div class="splash-orb orb-2"></div>
+    <div class="splash-orb orb-3"></div>
+
+    <div class="splash-emblem">
+      <div class="splash-ring"></div>
+      <div class="splash-ring ring-inner"></div>
+      <svg width="56" height="56" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="32" cy="32" r="23" fill="rgba(34,211,238,0.12)" stroke="#22D3EE" stroke-width="2.2"/>
+        <path d="M22 18C30 24 34 40 42 46M42 18C34 24 30 40 22 46" stroke="#8B5CF6" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="22" cy="18" r="3.5" fill="#22D3EE"/>
+        <circle cx="42" cy="18" r="3.5" fill="#10B981"/>
+        <circle cx="22" cy="46" r="3.5" fill="#10B981"/>
+        <circle cx="42" cy="46" r="3.5" fill="#22D3EE"/>
+        <circle cx="32" cy="32" r="4.5" fill="#EAF2FF"/>
+      </svg>
+    </div>
+
+    <div class="splash-title">BIOLAB_VISION</div>
+    <div style="margin-top:4px;font-size:11.5px;font-weight:800;letter-spacing:2.4px;color:#22D3EE;text-transform:uppercase;">
+      NEBULA · DESIGN SYSTEM 7.0
+    </div>
+    <div class="splash-subtitle">
+      Centre de Pilotage Scolaire, Pédagogique &amp; Financier Hors-Ligne<br/>
+      <strong style="color:#EAF2FF;">COLLÈGE D'ENSEIGNEMENT GÉNÉRAL DE DIABO</strong> · DPEPS du Gourma
+    </div>
+
+    <div class="splash-loader-track">
+      <div class="splash-loader-bar"></div>
+    </div>
+    <div style="margin-top:12px;font-size:12px;color:#9FB2D4;letter-spacing:0.4px;" id="splash-status-txt">
+      Initialisation de l'architecture locale SQLite &amp; détection des périphériques…
+    </div>
+    <button class="btn btn-outline btn-sm" style="margin-top:18px;" onclick="dismissSplashNow()">
+      Entrer dans le poste de pilotage →
+    </button>
+  </div>
+
+  <!-- 2. ÉCRAN DE CONNEXION FUTURISTE NEBULA 7.0 (SANS IDENTIFIANTS EXPOSÉS PAR DÉFAUT) -->
+  <div id="login-overlay" class="login-overlay no-print">
+    <div class="nebula-login-stage">
+      <div class="nebula-sphere sp-cyan"></div>
+      <div class="nebula-sphere sp-blue"></div>
+      <div class="nebula-sphere sp-teal"></div>
+
+      <div class="login-card">
+        <div class="login-banner">
+          <div style="display:flex;align-items:center;justify-content:center;gap:11px;margin-bottom:8px;">
+            <div class="brand-crest" style="width:44px;height:44px;font-size:15px;">BV</div>
+            <div style="text-align:left;">
+              <div style="font-size:19px;font-weight:900;letter-spacing:1.4px;color:#EAF2FF;">BIOLAB_VISION <span style="color:#22D3EE;font-size:12px;">7.0</span></div>
+              <div class="motto">BURKINA FASO — La Patrie ou la Mort, Nous Vaincrons</div>
+            </div>
+          </div>
+          <h2 id="login-school-name" style="font-size:15px;">COLLÈGE D'ENSEIGNEMENT GÉNÉRAL DE DIABO</h2>
+          <p id="login-annee" style="font-size:12px;color:#9FB2D4;margin-top:2px;">DPEPS du Gourma · Région de l'Est · Année 2026-2027</p>
+        </div>
+
+        <div class="login-body">
+          <div class="login-mode-tabs">
+            <button type="button" class="login-mode-tab active" id="tab-login-standard" onclick="switchLoginTab('standard')">
+              🔐 Nom &amp; Mot de passe
+            </button>
+            <button type="button" class="login-mode-tab" id="tab-login-prof" onclick="switchLoginTab('code_prof')">
+              👨‍🏫 Volet Professeur (Codé)
+            </button>
+          </div>
+
+          <!-- ONGLET 1 : CONNEXION STANDARD -->
+          <div id="login-pane-standard">
+            <div class="form-group" style="margin-bottom:12px;">
+              <label>Nom d'utilisateur *</label>
+              <input type="text" id="login-identifiant" class="input" list="datalist-noms-utilisateurs" placeholder="Saisissez votre nom d'utilisateur…" autocomplete="off" />
+              <datalist id="datalist-noms-utilisateurs"></datalist>
+            </div>
+
+            <div class="form-group" style="margin-bottom:16px;">
+              <label>Mot de passe personnel *</label>
+              <input type="password" id="login-password" class="input" placeholder="••••••••" />
+            </div>
+
+            <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11.5px;font-size:14px;" onclick="submitLogin('standard')">
+              🚀 Ouvrir mon espace sécurisé
+            </button>
+          </div>
+
+          <!-- ONGLET 2 : VOLET PROFESSEUR CODÉ -->
+          <div id="login-pane-prof" style="display:none;">
+            <div class="rule-banner" style="margin-bottom:12px;">
+              <strong>👨‍🏫 Accès Codé Professeur :</strong> Saisissez votre <strong>Code personnel</strong> pour accéder directement à vos seules classes, matières et emploi du temps.
+            </div>
+
+            <div class="form-group" style="margin-bottom:11px;">
+              <label>Votre Nom (optionnel si votre code est unique)</label>
+              <select id="prof-select-nom" class="input">
+                <option value="">— Détection directe par mon Code personnel —</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom:16px;">
+              <label>Code d'accès personnel *</label>
+              <input type="password" id="prof-code-input" class="input" placeholder="••••••" style="font-size:16px;letter-spacing:2px;font-weight:800;" />
+            </div>
+
+            <button class="btn btn-emerald" style="width:100%;justify-content:center;padding:11.5px;font-size:14px;" onclick="submitLogin('code_prof')">
+              📚 Accéder à mes salles de classe
+            </button>
+          </div>
+
+          <div id="login-error" style="display:none;background:rgba(239,68,68,0.18);color:#FCA5A5;border:1px solid rgba(248,113,113,0.45);padding:9px 12px;border-radius:9px;font-size:12.5px;margin-top:12px;font-weight:600;"></div>
+
+          <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+            <input type="file" id="public-pack-file" accept=".biolab,.json" style="display:none;" onchange="handlePublicSchoolPackImport(this)" />
+            <button type="button" class="btn btn-sm btn-outline" style="flex:1;justify-content:center;font-size:11.5px;" onclick="document.getElementById('public-pack-file').click()">
+              📥 Charger un « Pack École (.biolab) »
+            </button>
+            <button type="button" id="btn-activate-local" class="btn btn-sm btn-emerald" style="display:none;flex:1;justify-content:center;font-size:11.5px;" onclick="openLocalAccountActivation()">
+              🔐 Activer mon compte (PC personnel)
+            </button>
+            <button type="button" id="btn-login-demo-hint" class="btn btn-sm btn-outline" style="display:none;font-size:11.5px;" onclick="toggleLoginDemoHint()" title="Aide essais (désactivable par le Directeur)">
+              ❓ Aide connexion
+            </button>
+          </div>
+
+          <!-- v7.4 : plus aucun identifiant ni mot de passe par défaut affiché à l'écran -->
+          <div id="login-demo-hint-box" style="display:none;margin-top:10px;padding:10px 12px;background:rgba(8,15,32,0.82);border:1px dashed rgba(34,211,238,0.35);border-radius:10px;font-size:11.5px;color:#9FB2D4;line-height:1.55;">
+            <strong style="color:#22D3EE;">Aide à la connexion :</strong><br/>
+            • Votre identifiant et votre mot de passe provisoire vous sont remis en main propre par la Direction.<br/>
+            • À la première connexion, vous choisissez un mot de passe personnel d'au moins 8 caractères.<br/>
+            • Après 5 essais erronés, la connexion est suspendue 5 minutes.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. POSTE DE PILOTAGE PRINCIPAL BIOLAB NEBULA 7.0 -->
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-identity">
+          <div class="brand-crest" onclick="replayBiolabSplash()" title="Rejouer l'animation Nebula Intro">BV</div>
+          <div class="brand-text-col" style="min-width:0;">
+            <div class="brand-title">BIOLAB_VISION</div>
+            <div class="brand-sub" id="sb-school-name">NEBULA 7.0 · CEG DIABO</div>
+          </div>
+        </div>
+        <span class="nebula-local-pill">LOCAL</span>
+      </div>
+
+      <div class="nebula-workspace-row">
+        <span class="nebula-workspace-title">ESPACE DE TRAVAIL</span>
+        <button type="button" class="sidebar-collapse-btn" onclick="toggleSidebarCollapse()" title="Réduire / déployer la barre latérale">◧</button>
+      </div>
+
+      <div class="period-bar">
+        <select id="sb-annee" title="Année scolaire active">
+          <option value="2026-2027">2026-2027</option>
+          <option value="2025-2026">2025-2026</option>
+          <option value="2027-2028">2027-2028</option>
+        </select>
+        <select id="sb-trimestre" title="Trimestre actif">
+          <option value="1">Trim. 1</option>
+          <option value="2">Trim. 2</option>
+          <option value="3">Trim. 3</option>
+        </select>
+      </div>
+
+      <div class="nebula-menu-search-box">
+        <input type="text" id="nebula-menu-search" class="nebula-menu-search-input" placeholder="🔎 Filtrer une rubrique du menu…" oninput="filterNebulaMenu(this.value)" autocomplete="off" />
+      </div>
+
+      <!-- 6 ESPACES REPLIABLES NEBULA 7.0 -->
+      <div class="nebula-spaces-scroll" id="nebula-spaces-container"></div>
+
+      <!-- Liste cachée de compatibilité ascendante -->
+      <ul id="main-nav" style="display:none;"></ul>
+
+      <!-- DERNIÈRES PAGES CONSULTÉES -->
+      <div class="nebula-recent-box">
+        <div class="nebula-recent-label">Accès récents</div>
+        <div class="nebula-recent-chips" id="nebula-recent-chips"></div>
+      </div>
+
+      <!-- UTILISATEUR CONNECTÉ & DÉCONNEXION PERMANENTE -->
+      <div class="sidebar-footer">
+        <div class="nebula-user-dock">
+          <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+            <div class="nebula-user-avatar" id="sb-user-avatar">U</div>
+            <div class="nebula-user-meta" style="min-width:0;">
+              <div id="sb-user-name" style="font-size:12.5px;font-weight:800;color:#EAF2FF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Utilisateur connecté</div>
+              <div id="sb-user-role" style="font-size:10.5px;color:#9FB2D4;">Profil selon autorisations</div>
+            </div>
+          </div>
+          <button type="button" class="nebula-logout-icon-btn" onclick="logoutSession()" title="Déconnexion immédiate">↪</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ZONE PRINCIPALE -->
+    <div class="main-area">
+      <header class="topbar">
+        <div>
+          <div class="topbar-title" id="page-heading">BIOLAB_VISION · NEBULA 7.0</div>
+          <div class="topbar-sub" id="page-subheading">Collège d'Enseignement Général de Diabo</div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="global-search-wrap" id="global-search-container">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="global-search" placeholder="Recherche globale (élève, classe, matière, reçu…)" autocomplete="off" />
+            <div id="global-search-results" class="search-dropdown"></div>
+          </div>
+
+          <button type="button" class="btn btn-outline btn-sm" id="top-btn-notifications" onclick="toggleNotificationCenter()" title="Centre de notifications priorisées" style="position:relative;">
+            🔔 Alertes
+            <span id="top-notif-badge" style="display:none;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;font-size:10.5px;font-weight:900;background:#F59E0B;color:#080F20;margin-left:3px;">0</span>
+          </button>
+
+          <button type="button" class="btn btn-outline btn-sm" id="nebula-surface-btn" onclick="toggleNebulaSurfaceMode()" title="Basculer le contraste des grands tableaux">
+            ☀️ Tableaux Clairs
+          </button>
+
+          <button type="button" class="btn btn-outline btn-sm" id="top-btn-printer" onclick="openPrinterManagerModal()" title="Détection automatique et recherche d'imprimantes">
+            🖨️ <span id="top-printer-label">Imprimantes</span>
+          </button>
+
+          <button type="button" class="btn btn-outline btn-sm" id="top-btn-listes" title="Imprimer la fiche de classe alphabétique">📋 Fiche Classe</button>
+          <button type="button" class="btn btn-primary btn-sm" id="top-btn-inscription">+ Inscription</button>
+          <button type="button" class="btn btn-emerald btn-sm" id="top-btn-encaisser">💳 Encaisser</button>
+
+          <div class="user-session-pill" id="user-session-box" style="display:none;">
+            <span id="user-session-label">👤 Utilisateur</span>
+            <button type="button" class="btn btn-sm btn-outline" style="padding:3px 7px;font-size:11px;" onclick="openChangeOwnPasswordModal()" title="Modifier mon mot de passe">🔑</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content" id="app-view">
+        <!-- Rendu dynamique SPA -->
+      </main>
+    </div>
+  </div>
+
+  <!-- MODALE D'APERÇU & IMPRESSION OFFICIELLE A4 -->
+  <div class="modal-backdrop" id="print-modal">
+    <div class="modal-panel wide">
+      <div class="modal-header no-print">
+        <h3 id="print-modal-title" style="color:#EAF2FF;font-size:15px;">Aperçu avant impression officielle</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btn-archive-print-doc" onclick="archiveCurrentPrintDocument()">🗄️ Archiver au registre</button>
+          <button class="btn btn-emerald" onclick="triggerOfficialPrint()">🖨️ Lancer l'impression / PDF</button>
+          <button class="btn btn-outline" onclick="closePrintModal()">Fermer</button>
+        </div>
+      </div>
+
+      <div class="smart-printer-bar no-print" id="smart-printer-bar">
+        <div id="smart-printer-status" style="font-size:12.5px;font-weight:700;color:#EAF2FF;">
+          🔄 Détection automatique des imprimantes en cours…
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <select id="smart-printer-select" class="input" style="padding:5px 9px;font-size:12px;min-width:210px;display:none;"></select>
+          <button class="btn btn-sm btn-outline" onclick="togglePrinterSearchPanel()">🔍 Rechercher une imprimante</button>
+          <button class="btn btn-sm btn-outline" onclick="runAutoPrinterDetection(true)">🔄 Actualiser</button>
+        </div>
+        <div id="smart-printer-search-box" style="display:none;width:100%;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(148,163,184,0.3);">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="printer-search-query" class="input" style="max-width:300px;padding:6px 10px;font-size:12.5px;" placeholder="Adresse IP (ex: 192.168.1.50), sous-réseau ou Nom…" />
+            <button class="btn btn-sm btn-primary" onclick="executeManualPrinterSearch()">📡 Lancer la recherche réseau / USB</button>
+            <button class="btn btn-sm btn-outline" onclick="openOsPrinterSettings()">⚙️ Ouvrir Imprimantes Windows</button>
+            <span style="font-size:11.5px;color:#9FB2D4;">Astuce : sans imprimante branchée, choisissez « Enregistrer au format PDF ».</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-body" id="print-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODALE FORMULAIRE FUTURISTE NEBULA -->
+  <div class="modal-backdrop no-print" id="form-modal">
+    <div class="modal-panel" style="max-width:740px;">
+      <div class="modal-header">
+        <h3 id="form-modal-title" style="color:#EAF2FF;font-size:15px;">Formulaire</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeFormModal()">✕</button>
+      </div>
+      <div class="modal-body" id="form-modal-body"></div>
+      <div class="modal-footer" id="form-modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- TIROIR CENTRE DE NOTIFICATIONS INTELLIGENT NEBULA 7.0 -->
+  <div id="nebula-notif-drawer" class="no-print" style="display:none;position:fixed;top:64px;right:18px;width:410px;max-width:94vw;max-height:78vh;background:rgba(13,22,42,0.97);backdrop-filter:blur(18px);border:1px solid rgba(34,211,238,0.38);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,0.72);z-index:1100;flex-direction:column;overflow:hidden;">
+    <div style="padding:13px 16px;border-bottom:1px solid rgba(148,163,184,0.18);display:flex;justify-content:space-between;align-items:center;background:rgba(8,15,32,0.75);">
+      <div>
+        <div style="font-size:14px;font-weight:900;color:#EAF2FF;">🔔 Centre de Notifications NEBULA</div>
+        <div style="font-size:11px;color:#9FB2D4;">Alertes classées par priorité selon vos autorisations</div>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="toggleNotificationCenter()">✕</button>
+    </div>
+    <div id="nebula-notif-list" style="padding:12px 14px;overflow-y:auto;flex:1;">Chargement…</div>
+  </div>
+
+  <div class="toast-box no-print" id="toast"></div>
+
+  <script src="/js/security_v74.js?v=nebula_7_8b"></script>
+  <script src="/app.js?v=nebula_7_8b"></script>
+  <script src="/js/app.js?v=nebula_7_8b"></script>
+  <script src="/js/notifications.js?v=nebula_7_8b"></script>
+  <script src="/js/navigation.js?v=nebula_7_8b"></script>
+  <script src="/js/dashboard.js?v=nebula_7_8b"></script>
+  <script src="/js/students.js?v=nebula_7_8b"></script>
+  <script src="/js/pedagogy.js?v=nebula_7_8b"></script>
+  <script src="/js/finance.js?v=nebula_7_8b"></script>
+  <script src="/js/documents.js?v=nebula_7_8b"></script>
+  <script src="/js/synchronization.js?v=nebula_7_8b"></script>
+  <script src="/js/exams_and_parents.js?v=nebula_7_8b"></script>
+  <script src="/js/system_admin.js?v=nebula_7_8b"></script>
+  <script src="/js/petits_plus.js?v=nebula_7_8b"></script>
+  <script src="/js/pilotage_v78.js?v=nebula_7_8b"></script>
+  <script src="/js/francais_ux_v78.js?v=nebula_7_8b"></script>
+</body>
+</html>

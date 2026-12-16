@@ -1,0 +1,132 @@
+"""
+BIOLAB NEBULA 7.0 (v7.4 Hardened) — Core Audit Trail, Security Alerts & System Diagnostics
+Inclut l'adresse IP source sur chaque événement, le différentiel Avant → Après sur les notes,
+et les alertes critiques au Directeur (déverrouillage / modification post-clôture, échecs répétés).
+"""
+
+import os
+import platform
+import sqlite3
+import sys
+from datetime import datetime
+
+from core.database import BACKUP_DIR, DB_PATH, V6_CANONICAL_TABLES, list_applied_migrations
+
+
+def _ensure_security_alerts_table(conn):
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS alertes_securite (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            horodatage TEXT NOT NULL,
+            niveau TEXT NOT NULL DEFAULT 'CRITIQUE',
+            categorie TEXT NOT NULL,
+            message TEXT NOT NULL,
+            ip_source TEXT DEFAULT '',
+            utilisateur TEXT DEFAULT '',
+            acquittee INTEGER NOT NULL DEFAULT 0
+        )"""
+    )
+
+
+def record_audit_event(conn, actor, action, details="", ip_source=""):
+    now_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(journal_audit)").fetchall()}
+    if "ip_source" in cols:
+        conn.execute(
+            "INSERT INTO journal_audit (horodatage, utilisateur, action, details, ip_source) VALUES (?, ?, ?, ?, ?)",
+            (now_s, str(actor or "Système"), str(action or "INFO"), str(details or ""), str(ip_source or "")),
+        )
+    else:
+        conn.execute(
+            "INSERT INTO journal_audit (horodatage, utilisateur, action, details) VALUES (?, ?, ?, ?)",
+            (now_s, str(actor or "Système"), str(action or "INFO"), str(details or "")),
+        )
+
+
+def record_security_alert(conn, categorie, message, ip_source="", utilisateur="", niveau="CRITIQUE"):
+    _ensure_security_alerts_table(conn)
+    now_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn.execute(
+        """INSERT INTO alertes_securite (horodatage, niveau, categorie, message, ip_source, utilisateur, acquittee)
+           VALUES (?, ?, ?, ?, ?, ?, 0)""",
+        (now_s, str(niveau), str(categorie), str(message), str(ip_source or ""), str(utilisateur or "")),
+    )
+
+
+def list_active_security_alerts(conn, limit=25):
+    _ensure_security_alerts_table(conn)
+    rows = conn.execute(
+        "SELECT * FROM alertes_securite WHERE acquittee = 0 ORDER BY id DESC LIMIT ?",
+        (int(limit),),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def query_audit_history(conn, search_q="", action_filter="", limit=250):
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(journal_audit)").fetchall()}
+    ip_col = "COALESCE(ip_source, '')" if "ip_source" in cols else "''"
+    sql = f"SELECT id, horodatage, utilisateur, action, details, {ip_col} AS ip_source FROM journal_audit WHERE 1=1"
+    args = []
+    if action_filter:
+        sql += " AND action = ?"
+        args.append(action_filter)
+    if search_q:
+        like = f"%{search_q.strip()}%"
+        sql += " AND (utilisateur LIKE ? OR action LIKE ? OR details LIKE ?)"
+        args.extend([like, like, like])
+    sql += " ORDER BY id DESC LIMIT ?"
+    args.append(int(limit))
+
+    rows = [dict(r) for r in conn.execute(sql, tuple(args)).fetchall()]
+    distinct_actions = [
+        r[0]
+        for r in conn.execute("SELECT DISTINCT action FROM journal_audit ORDER BY action ASC").fetchall()
+        if r[0]
+    ]
+    return {"events": rows, "actions": distinct_actions}
+
+
+def build_technical_health_status(conn):
+    cur = conn.cursor()
+    integ = cur.execute("PRAGMA integrity_check;").fetchone()[0]
+    jmode = cur.execute("PRAGMA journal_mode;").fetchone()[0]
+    fk_on = cur.execute("PRAGMA foreign_keys;").fetchone()[0]
+    sqlite_ver = sqlite3.sqlite_version
+
+    db_size_kb = round(os.path.getsize(DB_PATH) / 1024, 1) if os.path.isfile(DB_PATH) else 0.0
+    backups_count = 0
+    latest_backup = "Aucune"
+    if os.path.isdir(BACKUP_DIR):
+        bfiles = sorted([f for f in os.listdir(BACKUP_DIR) if f.endswith((".db", ".biolab_enc"))])
+        backups_count = len(bfiles)
+        if bfiles:
+            latest_fp = max((os.path.join(BACKUP_DIR, f) for f in bfiles), key=os.path.getmtime)
+            latest_backup = f"{os.path.basename(latest_fp)} ({datetime.fromtimestamp(os.path.getmtime(latest_fp)).strftime('%d/%m/%Y %H:%M')})"
+
+    existing_tables = {
+        r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+    }
+    v6_preserved = all(t in existing_tables for t in V6_CANONICAL_TABLES)
+
+    table_counts = {}
+    for tbl in sorted(existing_tables):
+        if tbl.startswith("sqlite_"):
+            continue
+        table_counts[tbl] = cur.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
+
+    return {
+        "version_logiciel": "BIOLAB_VISION 7.4 (BIOLAB NEBULA – Design System 7.0 Hardened)",
+        "python_version": sys.version.split()[0],
+        "plateforme": f"{platform.system()} {platform.release()}",
+        "sqlite_version": sqlite_ver,
+        "integrity_check": integ,
+        "journal_mode": jmode.upper(),
+        "foreign_keys": bool(fk_on),
+        "db_size_kb": db_size_kb,
+        "v6_tables_intact": v6_preserved,
+        "v6_canonical_count": len(V6_CANONICAL_TABLES),
+        "migrations": list_applied_migrations(conn),
+        "backups_count": backups_count,
+        "latest_backup": latest_backup,
+        "table_counts": table_counts,
+    }

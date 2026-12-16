@@ -1,0 +1,236 @@
+/* ==========================================================================
+   BIOLAB NEBULA – DESIGN SYSTEM 7.0 · BASCULE HYBRIDE LISIBLE / SOMBRE INTÉGRAL
+   Recommandation Section 2 : « que les grands tableaux scolaires, les listes
+   alphabétiques et les bulletins conservent des surfaces très lisibles. »
+   ========================================================================== */
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 11px;
+}
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+/* --------------------------------------------------------------------------
+   MODE 1 (PAR DÉFAUT CHOISI) : HYBRIDE — Cockpit NEBULA Sombre + Tableaux Clairs
+   -------------------------------------------------------------------------- */
+body[data-surface="hybrid"] .table-wrap {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  box-shadow: 0 4px 14px rgba(4, 10, 24, 0.22);
+}
+
+body[data-surface="hybrid"] table.data-table {
+  background: #FFFFFF;
+  color: #0F172A;
+}
+
+body[data-surface="hybrid"] table.data-table th {
+  background: #F1F5F9;
+  color: #1E293B;
+  font-weight: 800;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 10.5px 12px;
+  border-bottom: 2px solid #CBD5E1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+body[data-surface="hybrid"] table.data-table td {
+  padding: 9.5px 12px;
+  border-bottom: 1px solid #E2E8F0;
+  vertical-align: middle;
+  color: #0F172A;
+}
+
+body[data-surface="hybrid"] table.data-table tbody tr:hover {
+  background: #EFF6FF;
+}
+
+/* Badges sur fond clair de tableau en mode hybride */
+body[data-surface="hybrid"] table.data-table .badge-blue  { background: #DBEAFE; color: #1D4ED8; border-color: #93C5FD; }
+body[data-surface="hybrid"] table.data-table .badge-green { background: #D1FAE5; color: #047857; border-color: #6EE7B7; }
+body[data-surface="hybrid"] table.data-table .badge-amber { background: #FEF3C7; color: #B45309; border-color: #FCD34D; }
+body[data-surface="hybrid"] table.data-table .badge-red   { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+body[data-surface="hybrid"] table.data-table .badge-sky   { background: #CFFAFE; color: #0E7490; border-color: #67E8F9; }
+body[data-surface="hybrid"] table.data-table .badge-slate { background: #F1F5F9; color: #334155; border-color: #CBD5E1; }
+
+body[data-surface="hybrid"] table.data-table .btn-outline {
+  background: #FFFFFF;
+  color: #0F172A;
+  border-color: #94A3B8;
+}
+body[data-surface="hybrid"] table.data-table .btn-outline:hover {
+  background: #EFF6FF;
+  border-color: #2563EB;
+  color: #1D4ED8;
+}
+
+body[data-surface="hybrid"] .note-input {
+  width: 68px;
+  text-align: center;
+  font-weight: 800;
+  padding: 6px;
+  border: 1.5px solid #94A3B8;
+  border-radius: 7px;
+  font-size: 13.5px;
+  background: #FFFFFF;
+  color: #0F172A;
+}
+body[data-surface="hybrid"] .note-input:focus {
+  outline: none;
+  border-color: #2563EB;
+  background: #EFF6FF;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+/* Grille Emploi du temps lisible en mode hybride */
+body[data-surface="hybrid"] .edt-slot-pill {
+  background: linear-gradient(135deg, #EFF6FF, #ECFDF5);
+  color: #0F172A;
+  border-left: 4px solid #0D9488;
+  padding: 7px 9px;
+  border-radius: 8px;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   MODE 2 : 100 % SOMBRE NEBULA INTÉGRAL
+   -------------------------------------------------------------------------- */
+body[data-surface="dark"] .table-wrap {
+  background: rgba(8, 15, 32, 0.62);
+  border: 1px solid rgba(34, 211, 238, 0.18);
+}
+
+body[data-surface="dark"] table.data-table {
+  color: var(--nebula-ice-white);
+}
+
+body[data-surface="dark"] table.data-table th {
+  background: rgba(17, 27, 50, 0.95);
+  color: var(--nebula-neon-cyan);
+  font-weight: 800;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 10.5px 12px;
+  border-bottom: 1px solid rgba(34, 211, 238, 0.28);
+  text-align: left;
+  white-space: nowrap;
+}
+
+body[data-surface="dark"] table.data-table td {
+  padding: 9.5px 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  vertical-align: middle;
+  color: var(--nebula-ice-white);
+}
+
+body[data-surface="dark"] table.data-table tbody tr:hover {
+  background: rgba(37, 99, 235, 0.14);
+}
+
+body[data-surface="dark"] .note-input {
+  width: 68px;
+  text-align: center;
+  font-weight: 800;
+  padding: 6px;
+  border: 1.5px solid rgba(34, 211, 238, 0.35);
+  border-radius: 7px;
+  font-size: 13.5px;
+  background: rgba(8, 15, 32, 0.9);
+  color: var(--nebula-ice-white);
+}
+body[data-surface="dark"] .note-input:focus {
+  outline: none;
+  border-color: var(--nebula-neon-cyan);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.22);
+}
+
+body[data-surface="dark"] .edt-slot-pill {
+  background: rgba(37, 99, 235, 0.20);
+  color: var(--nebula-ice-white);
+  border-left: 4px solid var(--nebula-neon-cyan);
+  padding: 7px 9px;
+  border-radius: 8px;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+
+.note-input.is-aj {
+  background: rgba(34, 211, 238, 0.22) !important;
+  color: #0891B2 !important;
+  border-color: #22D3EE !important;
+}
+body[data-surface="dark"] .note-input.is-aj { color: #67E8F9 !important; }
+
+.note-input.is-anj {
+  background: rgba(239, 68, 68, 0.22) !important;
+  color: #DC2626 !important;
+  border-color: #F87171 !important;
+}
+body[data-surface="dark"] .note-input.is-anj { color: #FCA5A5 !important; }
+
+/* --------------------------------------------------------------------------
+   HARMONISATION AUTOMATIQUE DES CARTES & BLOCS INTERNES HORS FEUILLES A4
+   Garantit un contraste optimal dans les 12 pages sans casser les bulletins.
+   -------------------------------------------------------------------------- */
+.page-content :not(.official-sheet):not(.official-sheet *):not(table):not(thead):not(tbody):not(tr):not(th):not(td)[style*="color:#0f2342"]:not([style*="background:#fbbf24"]):not([style*="background:#fff"]),
+#form-modal .modal-body [style*="color:#0f2342"]:not([style*="background:#fbbf24"]):not([style*="background:#fff"]),
+.page-content :not(.official-sheet):not(.official-sheet *):not(td)[style*="color:#1b365d"]:not([style*="background:#fff"]) {
+  color: var(--nebula-ice-white) !important;
+}
+
+.page-content :not(.official-sheet):not(.official-sheet *):not(td)[style*="color:#475569"]:not([style*="background"]),
+.page-content :not(.official-sheet):not(.official-sheet *):not(td)[style*="color:#64748b"]:not([style*="background"]),
+#form-modal .modal-body [style*="color:#475569"]:not([style*="background"]),
+#form-modal .modal-body [style*="color:#64748b"]:not([style*="background"]) {
+  color: var(--nebula-text-soft) !important;
+}
+
+/* Conversion élégante des bannières pastel en panneaux vitrés NEBULA hors impression */
+.page-content :not(.official-sheet):not(.official-sheet *)[style*="background:#f8fafc"],
+.page-content :not(.official-sheet):not(.official-sheet *)[style*="background:#f1f5f9"],
+#form-modal .modal-body [style*="background:#f8fafc"],
+#form-modal .modal-body [style*="background:#f1f5f9"] {
+  background: rgba(8, 15, 32, 0.62) !important;
+  color: var(--nebula-ice-white) !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+}
+
+.page-content :not(.official-sheet):not(.official-sheet *)[style*="background:#eff6ff"],
+#form-modal .modal-body [style*="background:#eff6ff"] {
+  background: rgba(37, 99, 235, 0.16) !important;
+  color: #DBEAFE !important;
+  border-color: rgba(34, 211, 238, 0.35) !important;
+}
+
+.page-content :not(.official-sheet):not(.official-sheet *)[style*="background:#ecfdf5"],
+#form-modal .modal-body [style*="background:#ecfdf5"] {
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #D1FAE5 !important;
+  border-color: rgba(52, 211, 153, 0.38) !important;
+}
+
+.page-content :not(.official-sheet):not(.official-sheet *)[style*="background:#fffbeb"],
+#form-modal .modal-body [style*="background:#fffbeb"] {
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #FEF3C7 !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
+}
+
+.page-content :not(.official-sheet):not(.official-sheet *)[style*="background:#fef2f2"],
+#form-modal .modal-body [style*="background:#fef2f2"] {
+  background: rgba(239, 68, 68, 0.16) !important;
+  color: #FEE2E2 !important;
+  border-color: rgba(248, 113, 113, 0.38) !important;
+}
+

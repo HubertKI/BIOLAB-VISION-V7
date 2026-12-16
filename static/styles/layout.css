@@ -1,0 +1,746 @@
+/* ==========================================================================
+   BIOLAB NEBULA – DESIGN SYSTEM 7.0 · STRUCTURE PRINCIPALE & MENU 6 ESPACES
+   ========================================================================== */
+
+/* ---------------- 1. ÉCRAN D'OUVERTURE NEBULA INTRO ---------------- */
+#biolab-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 22% 24%, rgba(34, 211, 238, 0.24) 0%, transparent 42%),
+    radial-gradient(circle at 78% 74%, rgba(139, 92, 246, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.18) 0%, transparent 55%),
+    linear-gradient(145deg, #040914 0%, #080F20 50%, #111B32 100%);
+  color: var(--nebula-ice-white);
+  overflow: hidden;
+  transition: opacity 420ms ease, transform 420ms ease, visibility 420ms ease;
+}
+
+#biolab-splash.hidden {
+  opacity: 0;
+  transform: scale(1.03);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(55px);
+  pointer-events: none;
+  animation: nebulaIntroAmbient 4.5s ease-in-out infinite alternate;
+}
+.splash-orb.orb-1 { width: 340px; height: 340px; background: rgba(34, 211, 238, 0.35); top: -80px; left: -60px; }
+.splash-orb.orb-2 { width: 380px; height: 380px; background: rgba(37, 99, 235, 0.35); bottom: -90px; right: -70px; animation-delay: 1s; }
+.splash-orb.orb-3 { width: 260px; height: 260px; background: rgba(139, 92, 246, 0.28); top: 18%; right: 18%; animation-delay: 0.5s; }
+
+.splash-emblem {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  animation: orbitalCorePulse 2.4s ease-in-out infinite;
+}
+
+.splash-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2.5px solid transparent;
+  border-top-color: var(--nebula-neon-cyan);
+  border-right-color: var(--nebula-electric-blue);
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.25);
+  animation: orbitalSpinOuter 2.8s linear infinite;
+}
+
+.splash-ring.ring-inner {
+  inset: 13px;
+  border-top-color: var(--nebula-violet-pulse);
+  border-left-color: var(--nebula-neon-emerald);
+  border-right-color: transparent;
+  animation: orbitalSpinInner 2.1s linear infinite;
+}
+
+.splash-title {
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: 3.5px;
+  background: linear-gradient(90deg, #EAF2FF 0%, #22D3EE 42%, #8B5CF6 80%, #10B981 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: nebulaTitleReveal 650ms var(--ease-nebula) both;
+  text-align: center;
+}
+
+.splash-subtitle {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--nebula-text-soft);
+  letter-spacing: 0.6px;
+  text-align: center;
+  max-width: 580px;
+  padding: 0 18px;
+}
+
+.splash-loader-track {
+  width: 300px;
+  height: 6px;
+  background: rgba(234, 242, 255, 0.12);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 26px;
+  position: relative;
+}
+
+.splash-loader-bar {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--nebula-electric-blue), var(--nebula-neon-cyan), var(--nebula-neon-emerald));
+  animation: energySweepFill 2.8s var(--ease-nebula) forwards;
+}
+
+/* ---------------- 2. ÉCRAN DE CONNEXION FUTURISTE NEBULA ---------------- */
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background:
+    radial-gradient(circle at 24% 26%, rgba(34, 211, 238, 0.22) 0%, transparent 38%),
+    radial-gradient(circle at 76% 72%, rgba(37, 99, 235, 0.28) 0%, transparent 42%),
+    linear-gradient(145deg, #050B18 0%, #080F20 52%, #111B32 100%);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.login-overlay.open {
+  display: flex;
+}
+
+.nebula-login-stage {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+}
+
+/* Sphères lumineuses 3D inspirées de la maquette Nebula 7.0 */
+.nebula-sphere {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+.nebula-sphere.sp-cyan {
+  width: 130px; height: 130px;
+  top: -38px; left: 32px;
+  background: radial-gradient(circle at 32% 30%, #A5F3FC 0%, #22D3EE 45%, #0E7490 92%);
+  box-shadow: 0 0 42px rgba(34, 211, 238, 0.48);
+}
+.nebula-sphere.sp-blue {
+  width: 150px; height: 150px;
+  bottom: 34px; left: -46px;
+  background: radial-gradient(circle at 35% 30%, #60A5FA 0%, #2563EB 55%, #1E3A8A 95%);
+  box-shadow: 0 0 44px rgba(37, 99, 235, 0.45);
+}
+.nebula-sphere.sp-teal {
+  width: 116px; height: 116px;
+  top: 42%; right: -38px;
+  background: radial-gradient(circle at 32% 30%, #6EE7B7 0%, #10B981 52%, #065F46 95%);
+  box-shadow: 0 0 38px rgba(16, 185, 129, 0.4);
+}
+
+.login-card {
+  position: relative;
+  z-index: 1;
+  background: rgba(17, 27, 50, 0.74);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(34, 211, 238, 0.30);
+  border-radius: 22px;
+  width: 100%;
+  box-shadow: 0 28px 68px rgba(2, 6, 18, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  color: var(--nebula-ice-white);
+}
+
+.login-banner {
+  background: linear-gradient(180deg, rgba(8, 15, 32, 0.85) 0%, rgba(17, 27, 50, 0.55) 100%);
+  padding: 22px 26px 18px;
+  text-align: center;
+  border-bottom: 1px solid rgba(34, 211, 238, 0.22);
+}
+
+.login-banner .motto {
+  font-size: 11px;
+  color: var(--nebula-neon-cyan);
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.login-banner h2 {
+  font-size: 19px;
+  font-weight: 900;
+  margin: 6px 0 4px;
+  color: var(--nebula-ice-white);
+}
+
+.login-body {
+  padding: 22px 26px 24px;
+}
+
+.login-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 18px;
+  background: rgba(8, 15, 32, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  padding: 5px;
+  border-radius: 12px;
+}
+
+.login-mode-tab {
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--nebula-text-soft);
+  transition: all 180ms ease;
+}
+
+.login-mode-tab.active {
+  background: linear-gradient(135deg, var(--nebula-electric-blue), #0E7490);
+  color: #FFFFFF;
+  border-color: rgba(34, 211, 238, 0.45);
+  box-shadow: var(--nebula-glow-blue);
+}
+
+/* ---------------- 3. APP SHELL & MENU LATÉRAL INTELLIGENT (6 ESPACES) ---------------- */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 85% 8%, rgba(37, 99, 235, 0.14) 0%, transparent 38%),
+    radial-gradient(circle at 15% 88%, rgba(34, 211, 238, 0.08) 0%, transparent 36%),
+    var(--nebula-midnight);
+}
+
+.sidebar {
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  background: linear-gradient(180deg, #0B1326 0%, var(--nebula-deep-space) 55%, #0A1224 100%);
+  border-right: 1px solid var(--nebula-border);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  transition: width 240ms var(--ease-nebula), min-width 240ms var(--ease-nebula);
+  box-shadow: 6px 0 28px rgba(2, 6, 18, 0.48);
+}
+
+body.sidebar-collapsed .sidebar {
+  width: var(--sidebar-collapsed-width);
+  min-width: var(--sidebar-collapsed-width);
+}
+
+/* En-tête de marque Nebula 7.0 (conforme à la maquette page 12) */
+.brand-box {
+  padding: 15px 14px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.brand-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-crest {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #1E3A8A 0%, var(--nebula-electric-blue) 55%, var(--nebula-neon-cyan) 100%);
+  color: #FFFFFF;
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.32);
+  border: 1px solid rgba(34, 211, 238, 0.5);
+  cursor: pointer;
+}
+
+.brand-title {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: var(--nebula-ice-white);
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+}
+
+.brand-sub {
+  font-size: 10.5px;
+  color: var(--nebula-text-soft);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nebula-local-pill {
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #34D399;
+  border: 1px solid rgba(16, 185, 129, 0.38);
+}
+
+/* Barre ESPACE DE TRAVAIL + bouton réduction + sélecteurs période */
+.nebula-workspace-row {
+  padding: 10px 14px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--nebula-text-dim);
+  text-transform: uppercase;
+}
+
+.sidebar-collapse-btn {
+  background: rgba(234, 242, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: var(--nebula-text-soft);
+  width: 28px;
+  height: 26px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+.sidebar-collapse-btn:hover {
+  color: var(--nebula-neon-cyan);
+  border-color: var(--nebula-neon-cyan);
+}
+
+.period-bar {
+  padding: 6px 12px 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.period-bar select {
+  background: rgba(8, 15, 32, 0.78);
+  color: var(--nebula-ice-white);
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  border-radius: 8px;
+  padding: 6px 7px;
+  font-weight: 700;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+/* Recherche rapide dans les fonctions du menu */
+.nebula-menu-search-box {
+  padding: 0 12px 10px;
+}
+
+.nebula-menu-search-input {
+  width: 100%;
+  background: rgba(8, 15, 32, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 9px;
+  padding: 7px 10px;
+  color: var(--nebula-ice-white);
+  font-size: 12px;
+}
+.nebula-menu-search-input::placeholder {
+  color: var(--nebula-text-dim);
+}
+.nebula-menu-search-input:focus {
+  outline: none;
+  border-color: var(--nebula-neon-cyan);
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.16);
+}
+
+/* Conteneur défilant des 6 Espaces repliables — ZÉRO ÉCRASEMENT FLEXBOX */
+.nebula-spaces-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(34, 211, 238, 0.35) transparent;
+}
+
+.nebula-spaces-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.nebula-spaces-scroll::-webkit-scrollbar-thumb {
+  background: rgba(34, 211, 238, 0.32);
+  border-radius: 99px;
+}
+
+.nebula-space-group {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 12px;
+  overflow: visible;
+  transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+
+.nebula-space-group.has-active {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.22) 0%, rgba(17, 27, 50, 0.88) 100%);
+  border-color: rgba(34, 211, 238, 0.42);
+  box-shadow: 0 4px 18px rgba(8, 15, 32, 0.45), inset 0 0 18px rgba(34, 211, 238, 0.06);
+}
+
+.nebula-space-header {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--nebula-ice-white);
+  padding: 10px 11px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nebula-space-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.nebula-space-icon {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 8px;
+  background: rgba(34, 211, 238, 0.10);
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  color: var(--nebula-neon-cyan);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.nebula-space-group.has-active .nebula-space-icon {
+  background: rgba(34, 211, 238, 0.22);
+  border-color: var(--nebula-neon-cyan);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.28);
+}
+
+.nebula-space-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--nebula-ice-white);
+  line-height: 1.2;
+}
+
+.nebula-space-desc {
+  font-size: 10.5px;
+  color: var(--nebula-text-dim);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 175px;
+}
+
+.nebula-space-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nebula-active-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(37, 99, 235, 0.38);
+  color: #93C5FD;
+  border: 1px solid rgba(96, 165, 250, 0.4);
+}
+
+.nebula-task-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1.5px 6.5px;
+  border-radius: 99px;
+  background: rgba(245, 158, 11, 0.2);
+  color: #FBBF24;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.nebula-chevron {
+  font-size: 11px;
+  color: var(--nebula-text-dim);
+  transition: transform 200ms var(--ease-nebula);
+}
+.nebula-space-group.expanded .nebula-chevron {
+  transform: rotate(180deg);
+  color: var(--nebula-neon-cyan);
+}
+
+.nebula-space-items {
+  display: none;
+  padding: 5px 8px 9px 12px;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(6, 11, 24, 0.38);
+  border-radius: 0 0 11px 11px;
+}
+
+.nebula-space-group.expanded .nebula-space-items {
+  display: flex;
+  flex: 0 0 auto;
+  animation: nebulaPageTransition 180ms var(--ease-nebula) both;
+}
+
+.nebula-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--nebula-text-soft);
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+
+.nebula-nav-link:hover {
+  background: rgba(234, 242, 255, 0.06);
+  color: var(--nebula-ice-white);
+}
+
+.nebula-nav-link.active {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.35) 0%, rgba(34, 211, 238, 0.16) 100%);
+  color: #FFFFFF;
+  font-weight: 700;
+  border-color: rgba(34, 211, 238, 0.42);
+  box-shadow: inset 3px 0 0 var(--nebula-neon-cyan);
+}
+
+/* Accès rapide aux dernières pages consultées */
+.nebula-recent-box {
+  padding: 8px 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.nebula-recent-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--nebula-text-dim);
+  margin-bottom: 5px;
+  font-weight: 700;
+}
+
+.nebula-recent-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.nebula-recent-chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgba(234, 242, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: var(--nebula-text-soft);
+  cursor: pointer;
+}
+.nebula-recent-chip:hover {
+  border-color: var(--nebula-neon-cyan);
+  color: var(--nebula-ice-white);
+}
+
+/* Pied de barre latérale avec utilisateur connecté & déconnexion permanente */
+.sidebar-footer {
+  padding: 10px 12px 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(6, 11, 24, 0.72);
+}
+
+.nebula-user-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nebula-user-avatar {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: 50%;
+  background: rgba(34, 211, 238, 0.14);
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  color: var(--nebula-neon-cyan);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.nebula-logout-icon-btn {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #FCA5A5;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+.nebula-logout-icon-btn:hover {
+  background: rgba(239, 68, 68, 0.28);
+  color: #FFFFFF;
+}
+
+/* Mode barre latérale réduite */
+body.sidebar-collapsed .brand-text-col,
+body.sidebar-collapsed .nebula-local-pill,
+body.sidebar-collapsed .nebula-workspace-title,
+body.sidebar-collapsed .period-bar,
+body.sidebar-collapsed .nebula-menu-search-box,
+body.sidebar-collapsed .nebula-space-text,
+body.sidebar-collapsed .nebula-space-right,
+body.sidebar-collapsed .nebula-space-items,
+body.sidebar-collapsed .nebula-recent-box,
+body.sidebar-collapsed .nebula-user-meta,
+body.sidebar-collapsed .nebula-footer-quick {
+  display: none !important;
+}
+
+body.sidebar-collapsed .nebula-workspace-row {
+  justify-content: center;
+}
+body.sidebar-collapsed .nebula-space-header {
+  justify-content: center;
+  padding: 10px 6px;
+}
+body.sidebar-collapsed .nebula-user-dock {
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------------- 4. ZONE PRINCIPALE & EN-TÊTE GLASSMORPHISM ---------------- */
+.main-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding: 13px 24px;
+  background: rgba(8, 15, 32, 0.80);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--nebula-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.topbar-title {
+  font-size: 18.5px;
+  font-weight: 900;
+  color: var(--nebula-ice-white);
+  letter-spacing: 0.2px;
+}
+
+.topbar-sub {
+  font-size: 12px;
+  color: var(--nebula-text-soft);
+  margin-top: 2px;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.page-content {
+  padding: 22px 24px 36px;
+  flex: 1;
+}
+
+@media (max-width: 960px) {
+  .sidebar {
+    width: var(--sidebar-collapsed-width);
+    min-width: var(--sidebar-collapsed-width);
+  }
+  .page-content {
+    padding: 16px;
+  }
+}
