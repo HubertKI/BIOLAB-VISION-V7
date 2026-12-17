@@ -1,0 +1,113 @@
+/* ==========================================================================
+   BIOLAB NEBULA — SYNCHRONISATION · JOURNAL ET FUSION EN LECTURE MOBILE
+   La signature des fichiers .biolab et la fusion sécurisée sont inchangées.
+   ========================================================================== */
+
+.sync-journal-table-wrap {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+}
+
+.sync-journal-mobile-list {
+  display: none;
+}
+
+.sync-journal-empty {
+  padding: 22px 16px;
+  border: 1px dashed rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  background: rgba(8, 15, 32, 0.42);
+  color: var(--nebula-text-soft);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .sync-merge-row {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .sync-merge-row .input,
+  .sync-merge-row .btn {
+    width: 100%;
+    max-width: none !important;
+  }
+
+  /* Chaque synchronisation devient une carte, sans dupliquer les champs. */
+  .sync-journal-table-wrap {
+    display: none;
+  }
+
+  .sync-journal-mobile-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .sync-journal-mobile-card {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid rgba(34, 211, 238, 0.20);
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(22, 35, 64, 0.88), rgba(17, 27, 50, 0.88));
+  }
+
+  .sync-journal-mobile-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sync-journal-mobile-top strong {
+    min-width: 0;
+    color: var(--nebula-ice-white);
+    font-size: 13.5px;
+  }
+
+  .sync-journal-mobile-meta {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--nebula-text-soft);
+    font-size: 11px;
+  }
+
+  .sync-journal-mobile-details {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sync-journal-mobile-details > div {
+    min-width: 0;
+    padding: 8px;
+    border-radius: 9px;
+    background: rgba(8, 15, 32, 0.48);
+  }
+
+  .sync-journal-mobile-details span {
+    display: block;
+    color: var(--nebula-text-dim);
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .sync-journal-mobile-details strong {
+    display: block;
+    margin-top: 3px;
+    color: var(--nebula-ice-white);
+    font-size: 13px;
+  }
+
+  .sync-journal-mobile-note {
+    margin-top: 9px;
+    color: var(--nebula-text-soft);
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+}

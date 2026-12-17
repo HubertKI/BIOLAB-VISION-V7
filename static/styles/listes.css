@@ -1,0 +1,127 @@
+/* ==========================================================================
+   BIOLAB NEBULA — LISTES & FICHES ALPHABÉTIQUES · LECTURE MOBILE
+   Les colonnes réglementaires et l'impression officielle A4 sont inchangées.
+   Partagé avec l'onglet « Vérification » de Notes & Bulletins.
+   ========================================================================== */
+
+.fiche-classe-table-wrap {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+}
+
+.fiche-classe-mobile-list {
+  display: none;
+}
+
+.fiche-classe-empty {
+  padding: 24px 16px;
+  border: 1px dashed rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  background: rgba(8, 15, 32, 0.42);
+  color: var(--nebula-text-soft);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .fiche-classe-toolbar {
+    align-items: stretch !important;
+    flex-direction: column;
+  }
+
+  .fiche-classe-toolbar > div {
+    width: 100%;
+  }
+
+  .fiche-classe-toolbar .form-group {
+    width: 100%;
+  }
+
+  .fiche-classe-toolbar .input {
+    width: 100%;
+  }
+
+  .fiche-classe-toolbar > div:last-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fiche-classe-toolbar .btn {
+    width: 100%;
+    min-height: 40px;
+  }
+
+  /* Chaque ligne devient une carte, sans dupliquer les champs ni changer l'enregistrement. */
+  .fiche-classe-table-wrap {
+    display: none;
+  }
+
+  .fiche-classe-mobile-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .fiche-classe-mobile-card {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid rgba(34, 211, 238, 0.20);
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(22, 35, 64, 0.88), rgba(17, 27, 50, 0.88));
+  }
+
+  .fiche-classe-mobile-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .fiche-classe-mobile-top strong {
+    min-width: 0;
+    color: var(--nebula-ice-white);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .fiche-classe-mobile-birth {
+    margin-top: 4px;
+    color: var(--nebula-text-soft);
+    font-size: 11.5px;
+  }
+
+  .fiche-classe-mobile-notes {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .fiche-classe-mobile-notes > div {
+    min-width: 0;
+    padding: 7px 4px;
+    border-radius: 8px;
+    background: rgba(8, 15, 32, 0.48);
+    text-align: center;
+  }
+
+  .fiche-classe-mobile-notes span {
+    display: block;
+    color: var(--nebula-text-dim);
+    font-size: 8.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .fiche-classe-mobile-notes strong {
+    display: block;
+    margin-top: 3px;
+    color: var(--nebula-ice-white);
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 390px) {
+  .fiche-classe-mobile-notes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

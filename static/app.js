@@ -4300,6 +4300,7 @@ function renderColleagueHomeSyncCards(nomAuteur, roleAuteur) {
 
 async function renderSync(view) {
   const info = await api("/api/sync/infos");
+  window._lastSyncInfo = info;
   const role = STATE.user?.role || "DIRECTEUR";
   const isCentralAdmin = role === "DIRECTEUR" || role === "CENSEUR";
   const urlsHtml = (info.urls_reseau && info.urls_reseau.length)
