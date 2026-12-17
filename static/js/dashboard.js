@@ -25,12 +25,14 @@ function renderNebulaRadialGauge(pct, colorHex, label, sublabel) {
 
 async function renderNebulaDashboard(view) {
   const role = STATE.user?.role || "DIRECTEUR";
+  window._lastDashboardData = null;
 
   // ------------------------------------------------------------------------
   // 1. VUE DIRECTEUR — CENTRE DE PILOTAGE STRATÉGIQUE COMPLET
   // ------------------------------------------------------------------------
   if (role === "DIRECTEUR") {
     const d = await api("/api/dashboard");
+    window._lastDashboardData = d;
     const k = d.kpis || {};
     const bilan = d.bilan_classes || [];
     const paiements = d.derniers_paiements || [];

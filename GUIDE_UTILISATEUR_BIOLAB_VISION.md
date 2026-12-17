@@ -210,6 +210,16 @@ La restauration remplace la base active. Elle doit être effectuée uniquement a
 
 Pour un essai, utilisez toujours une copie de la base et non la base de production.
 
+### Chiffrement automatique des sauvegardes
+
+Dans *Paramètres › Sauvegardes*, le Directeur peut définir une **phrase secrète fixe** (au moins 8 caractères). Une fois activée :
+
+- la sauvegarde quotidienne, sa copie sur clé USB, et toute sauvegarde locale (manuelle, avant clôture d’année, avant remise à neuf, secours avant restauration) sont automatiquement chiffrées ;
+- la vérification, la consultation et la restauration continuent de fonctionner normalement, sans ressaisir la phrase ;
+- cliquer sur **Désactiver** arrête de chiffrer les *prochaines* sauvegardes, mais conserve la phrase en mémoire pour que les sauvegardes déjà chiffrées restent lisibles.
+
+**Portée réelle de cette protection :** elle protège une clé USB ou un fichier perdu ou volé. Elle ne protège pas un poste déjà compromis, où la base de données reste de toute façon accessible. Ne confondez pas cette phrase fixe avec la **sauvegarde chiffrée pour clé USB**, qui demande une phrase différente à chaque fois et reste indépendante.
+
 ## 13. Sécurité et paramètres
 
 Le menu **Paramètres** regroupe :

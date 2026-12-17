@@ -67,7 +67,21 @@ from core.authentication import (
     check_login_rate_limit,
     record_login_attempt,
 )
-from core.backup import ensure_daily_automatic_backup, create_encrypted_backup_snapshot, decrypt_backup_bytes, verify_sqlite_backup_integrity
+from core.backup import (
+    ensure_daily_automatic_backup,
+    create_encrypted_backup_snapshot,
+    decrypt_backup_bytes,
+    encrypt_backup_bytes,
+    verify_sqlite_backup_integrity,
+    verify_backup_file,
+    get_latest_backup_info,
+    get_backup_passphrase,
+    get_active_backup_passphrase,
+    is_backup_encryption_active,
+    set_backup_passphrase,
+    clear_backup_passphrase,
+    _NO_PASSPHRASE_OVERRIDE,
+)
 from core.permissions import PREVIEW_MODE, validate_origin_strict
 from routes.registry import enforce_central_api_gate
 from routes import auth_routes
@@ -389,16 +403,26 @@ def create_consistent_db_backup_bytes(src_conn):
             os.remove(tmp_path)
 
 
-def save_local_backup(src_conn, label="auto"):
+def save_local_backup(src_conn, label="auto", passphrase=_NO_PASSPHRASE_OVERRIDE):
+    """Crée une sauvegarde locale horodatée. Si une phrase de chiffrement automatique est configurée
+    par le Directeur (ou explicitement fournie via `passphrase`), le fichier est chiffré (.biolab_enc) ;
+    sinon il reste en clair (.db) comme avant. S'applique à toute sauvegarde passant par cette fonction :
+    manuelle, avant clôture d'année, avant remise à neuf, et secours avant restauration."""
     os.makedirs(BACKUP_DIR, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     safe_lbl = "".join(ch for ch in label if ch.isalnum() or ch in ("-", "_"))[:24] or "auto"
-    fname = f"Sauvegarde_CEG_Diabo_{stamp}_{safe_lbl}.db"
-    fpath = os.path.join(BACKUP_DIR, fname)
+    pwd = get_active_backup_passphrase(src_conn) if passphrase is _NO_PASSPHRASE_OVERRIDE else str(passphrase or "")
     raw = create_consistent_db_backup_bytes(src_conn)
+    if pwd:
+        fname = f"Sauvegarde_CEG_Diabo_{stamp}_{safe_lbl}.biolab_enc"
+        payload = encrypt_backup_bytes(raw, pwd)
+    else:
+        fname = f"Sauvegarde_CEG_Diabo_{stamp}_{safe_lbl}.db"
+        payload = raw
+    fpath = os.path.join(BACKUP_DIR, fname)
     with open(fpath, "wb") as f:
-        f.write(raw)
-    return fname, len(raw)
+        f.write(payload)
+    return fname, len(payload)
 
 
 def compute_ranks(items, key="moyenne", feminine_key="sexe"):
@@ -2348,7 +2372,13 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
         if path == "/api/nebula/archives":
             if not self._require_roles(user, ("DIRECTEUR",)):
                 return
-            self._send_json({"ok": True, "archives": list_readonly_archives()})
+            _phrase_arch = get_backup_passphrase(conn)
+            self._send_json({
+                "ok": True,
+                "archives": list_readonly_archives(passphrase=_phrase_arch),
+                "derniere_sauvegarde": get_latest_backup_info(),
+                "chiffrement_auto_actif": is_backup_encryption_active(conn),
+            })
             return
 
         if path == "/api/nebula/archives/consulter":
@@ -2356,7 +2386,7 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
                 return
             fn = (qs.get("filename", [""])[0] or "").strip()
             try:
-                data_arch = inspect_archive_readonly(fn)
+                data_arch = inspect_archive_readonly(fn, passphrase=get_backup_passphrase(conn))
                 self._send_json(data_arch)
             except Exception as e_ar:
                 self._send_json({"ok": False, "error": str(e_ar)}, status=400)
@@ -2719,6 +2749,7 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
                 "repartition_modes": repartition_modes,
                 "bilan_classes": bilan_classes,
                 "derniers_paiements": derniers_paiements,
+                "derniere_sauvegarde": get_latest_backup_info(),
             })
             return
 
@@ -3053,13 +3084,14 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             os.makedirs(BACKUP_DIR, exist_ok=True)
             files = []
             for fn in sorted(os.listdir(BACKUP_DIR), reverse=True):
-                if fn.endswith(".db"):
+                if fn.endswith((".db", ".biolab_enc")):
                     fp = os.path.join(BACKUP_DIR, fn)
                     st = os.stat(fp)
                     files.append({
                         "filename": fn,
                         "size_kb": round(st.st_size / 1024, 1),
                         "modified": datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M"),
+                        "encrypted": fn.endswith(".biolab_enc"),
                     })
             self._send_json({"ok": True, "backups": files[:20]})
             return
@@ -4116,7 +4148,7 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
                 return
             fn = os.path.basename(str(body.get("filename", "")).strip())
             fp = os.path.join(BACKUP_DIR, fn) if fn else DB_PATH
-            ver = verify_sqlite_backup_integrity(fp)
+            ver = verify_backup_file(fp, passphrase=get_backup_passphrase(conn))
             self._send_json(ver, status=200 if ver.get("ok") else 400)
             return
 
@@ -4126,12 +4158,40 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             fn = os.path.basename(str(body.get("filename", "")).strip())
             fp = os.path.join(BACKUP_DIR, fn)
             try:
-                res_rest = restore_backup_into_live_db(fp, save_local_backup, conn)
+                res_rest = restore_backup_into_live_db(fp, save_local_backup, conn, passphrase=get_backup_passphrase(conn))
                 log_audit(conn, actor, "RESTAURATION_BASE", f"Base restaurée depuis {fn} (secours : {res_rest['safety_backup']}).")
                 conn.commit()
                 self._send_json({"ok": True, **res_rest})
             except Exception as e_rs:
                 self._send_json({"ok": False, "error": str(e_rs)}, status=400)
+            return
+
+        if path == "/api/nebula/backups/phrase_auto":
+            if not self._require_roles(user, ("DIRECTEUR",)):
+                return
+            action_pa = str(body.get("action", "")).strip()
+            if action_pa == "definir":
+                phrase_pa = str(body.get("passphrase", ""))
+                try:
+                    set_backup_passphrase(conn, phrase_pa)
+                except ValueError as e_pa:
+                    self._send_json({"ok": False, "error": str(e_pa)}, status=400)
+                    return
+                log_audit(conn, actor, "CHIFFREMENT_AUTO_SAUVEGARDES",
+                          "Phrase de chiffrement automatique des sauvegardes définie ou modifiée. "
+                          "Les prochaines sauvegardes automatiques et locales seront chiffrées.")
+                conn.commit()
+                self._send_json({"ok": True, "configuree": True})
+                return
+            if action_pa == "desactiver":
+                clear_backup_passphrase(conn)
+                log_audit(conn, actor, "CHIFFREMENT_AUTO_SAUVEGARDES",
+                          "Chiffrement automatique des sauvegardes désactivé : les prochaines seront créées en clair. "
+                          "Les sauvegardes déjà chiffrées restent protégées.")
+                conn.commit()
+                self._send_json({"ok": True, "configuree": False})
+                return
+            self._send_json({"ok": False, "error": "Action inconnue : attendu 'definir' ou 'desactiver'."}, status=400)
             return
 
         if path == "/api/nebula/clotures_financieres":
@@ -4568,6 +4628,49 @@ def _parse_cli_options(argv):
     return opts
 
 
+def _run_startup_health_check(requested_port):
+    """
+    Contrôles rapides au lancement, en français, sans jamais bloquer le démarrage :
+    espace disque disponible, base de données lisible, port demandé déjà occupé ou non.
+    """
+    messages = []
+    try:
+        data_dir = os.path.dirname(DB_PATH) or "."
+        os.makedirs(data_dir, exist_ok=True)
+        usage = shutil.disk_usage(data_dir)
+        free_mb = usage.free / (1024 * 1024)
+        if free_mb < 200:
+            messages.append(f"⚠️  Espace disque faible : {free_mb:.0f} Mo libres seulement. Libérez de la place pour que les sauvegardes puissent continuer.")
+        else:
+            messages.append(f"✅ Espace disque disponible : {free_mb:.0f} Mo.")
+    except Exception as exc:
+        messages.append(f"⚠️  Impossible de vérifier l'espace disque : {exc}")
+
+    if os.path.isfile(DB_PATH):
+        try:
+            test_conn = sqlite3.connect(DB_PATH, timeout=5.0)
+            try:
+                check = test_conn.execute("PRAGMA quick_check;").fetchone()[0]
+            finally:
+                test_conn.close()
+            if str(check).lower() == "ok":
+                messages.append("✅ Base de données locale lisible et cohérente.")
+            else:
+                messages.append(f"⚠️  La base de données signale un problème ({check}). Si des erreurs apparaissent, restaurez une sauvegarde récente depuis Paramètres > Sauvegardes.")
+        except Exception as exc:
+            messages.append(f"⚠️  Impossible de lire la base de données ({exc}). Vérifiez qu'aucun autre programme ne l'utilise, ou restaurez une sauvegarde.")
+    else:
+        messages.append("ℹ️  Aucune base de données existante : elle sera créée au premier lancement.")
+
+    try:
+        with socket.create_connection(("127.0.0.1", int(requested_port)), timeout=0.3):
+            messages.append(f"ℹ️  Le port {requested_port} est déjà utilisé (probablement par une instance déjà lancée) : un port de repli sera utilisé automatiquement.")
+    except OSError:
+        messages.append(f"✅ Port {requested_port} disponible.")
+
+    return messages
+
+
 def run_server(port=8088, bind_host="", tls_cert="", tls_key="", preview=False, seed_demo=False):
     os.chdir(BASE_DIR)
     _setup_windowless_logging()
@@ -4590,6 +4693,12 @@ def run_server(port=8088, bind_host="", tls_cert="", tls_key="", preview=False, 
                     _dw.launch_interface(f"{scheme}://127.0.0.1:{port}/?v=nebula_7_8b", mode=display_mode,
                                          storage_dir=window_storage, icon=window_icon, owns_server=False)
                     return
+        except Exception:
+            pass
+
+    for _msg in _run_startup_health_check(port):
+        try:
+            print(_msg, flush=True)
         except Exception:
             pass
 

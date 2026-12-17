@@ -135,6 +135,7 @@ Chaque point du document a été comparé au logiciel. Les points déjà corrig�
 ### Sauvegardes
 - **Sauvegarde automatique quotidienne** (`data/backups/Auto_Quotidienne_AAAA-MM-JJ.db`), conservée **14 jours**.
 - **v7.7 : copie automatique sur clé USB** dans le dossier `BIOLAB_SAUVEGARDES` de la clé (à créer une fois). Seule une clé qui contient ce dossier est utilisée.
+- **Chiffrement automatique (phrase fixe)** : depuis *Paramètres › Sauvegardes*, le Directeur définit une fois une phrase secrète (≥ 8 caractères). À partir de là, la sauvegarde quotidienne, sa copie USB et toute sauvegarde locale (manuelle, avant clôture d'année, avant remise à neuf, secours avant restauration) sont automatiquement chiffrées (`.biolab_enc`), sans ressaisie. Vérification, consultation et restauration fonctionnent normalement avec cette phrase mémorisée. **Portée réelle :** cela protège une clé USB ou un fichier perdu/volé, pas un poste déjà compromis (où la base est de toute façon accessible). « Désactiver » arrête de chiffrer les *prochaines* sauvegardes mais conserve la phrase, pour que les sauvegardes déjà chiffrées restent lisibles.
 - **Sauvegarde chiffrée sur clé USB** :
   - en double-cliquant sur **`3_SAUVEGARDER_SUR_CLE_USB.bat`** (ou `python server.py --sauvegarde-usb E:\`) ;
   - ou depuis *Paramètres › Sauvegardes › 🔒 Sauvegarde chiffrée*.

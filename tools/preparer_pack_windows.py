@@ -35,6 +35,7 @@ TOP_LEVEL_FILES = {
     "LANCER_BIOLAB_VISION.bat",
     "LANCER_DANS_LE_NAVIGATEUR_MODE_SECOURS.bat",
     "PREPARER_PACK_WINDOWS.bat",
+    "VERIFIER_INSTALLATION.bat",
     "_creer_raccourci.ps1",
     "server.py",
     "db_init.py",
@@ -51,7 +52,7 @@ TOP_LEVEL_FILES = {
     "NOTES_VERSION_v7_8_LOT1.md",
     "RAPPORT_AUDIT_v7_7.md",
 }
-TOP_LEVEL_DIRS = ("core", "routes", "static", "tools", "vendor", "vendor_win64")
+TOP_LEVEL_DIRS = ("core", "routes", "static", "tools", "tests", "vendor", "vendor_win64")
 SKIP_DIRS = {".git", "__pycache__", "data", "dist", ".venv", ".pytest_cache", "node_modules"}
 SKIP_SUFFIXES = {".pyc", ".pyo", ".db", ".sqlite", ".sqlite3", ".biolab_enc"}
 REQUIRED_FILES = ("server.py", "db_init.py", "desktop_window.py", "static/index.html", "core/database.py")
@@ -163,7 +164,9 @@ DONNÉES ET SÉCURITÉ
 
 VÉRIFICATION
 - MANIFESTE_DEPLOIEMENT.json contient la liste et les empreintes SHA-256 des fichiers.
-- Testez le lancement, l'impression, l'export Excel et une sauvegarde sur un poste Windows avant la mise en service.
+- Double-cliquez sur VERIFIER_INSTALLATION.bat pour exécuter automatiquement la suite de tests
+  (87 contrôles) sur une base temporaire : votre base réelle n'est jamais touchée.
+- Testez aussi l'impression, l'export Excel et une sauvegarde sur un poste Windows avant la mise en service.
 - La fenêtre native WebView2 doit être vérifiée sur un vrai PC Windows ; le repli Edge/navigateur reste disponible.
 """
 

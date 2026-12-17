@@ -254,8 +254,18 @@ window.renderParametres = async function renderNebulaParametres(view) {
   if (tab === "sauvegarde") {
     const archRes = await api("/api/nebula/archives");
     const archives = archRes.archives || [];
+    const ds = archRes.derniere_sauvegarde;
+    const dsEtat = !ds ? "rouge" : ds.jours >= 7 ? "rouge" : ds.jours >= 2 ? "ambre" : "vert";
+    const dsPhrase = !ds
+      ? "Aucune sauvegarde locale trouvée. Créez-en une maintenant."
+      : ds.jours <= 0 ? `Dernière sauvegarde aujourd'hui (${esc(ds.filename)}).`
+      : ds.jours === 1 ? `Dernière sauvegarde hier (${esc(ds.filename)}).`
+      : `Dernière sauvegarde il y a ${ds.jours} jours (${esc(ds.filename)}).`;
+
+    const chiffAuto = Boolean(archRes.chiffrement_auto_actif);
 
     inner.innerHTML = `
+      <div class="pl-alert-card ${dsEtat}" style="margin-bottom:14px;">${dsEtat === "vert" ? "✅" : "⚠️"} <div><strong>${dsPhrase}</strong></div></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
         <button class="btn btn-emerald" onclick="downloadProtectedFile('/api/backup/ceg_diabo.db', 'Sauvegarde_CEG_Diabo.db')">💾 Télécharger sur Clé USB (.db)</button>
         <button class="btn btn-primary" onclick="createVerifiedBackupNow()">🛡️ Créer une sauvegarde locale vérifiée (SHA-256)</button>
@@ -268,9 +278,35 @@ window.renderParametres = async function renderNebulaParametres(view) {
         <strong>🔌 Copie automatique sur clé USB (v7.7) :</strong> créez une seule fois un dossier nommé <code>BIOLAB_SAUVEGARDES</code> à la racine de la clé USB dédiée. Tant que cette clé est branchée sur ce poste, la sauvegarde quotidienne y est recopiée automatiquement (14 dernières copies conservées). Les autres clés ne sont jamais modifiées.
       </div>
 
-      <div id="integrity-report-banner" style="display:none;margin-bottom:14px;"></div>
+      <div class="pl-alert-card ${chiffAuto ? "vert" : "ambre"}" style="align-items:flex-start;flex-direction:column;gap:10px;">
+        <div style="display:flex;gap:12px;align-items:center;">
+          <span style="font-size:20px;">${chiffAuto ? "🔒" : "🔓"}</span>
+          <div>
+            <strong>${chiffAuto ? "Chiffrement automatique des sauvegardes : activé." : "Chiffrement automatique des sauvegardes : non activé."}</strong>
+            <div style="font-size:12px;color:#9FB2D4;margin-top:3px;">
+              Une fois activée, cette phrase chiffre automatiquement la sauvegarde quotidienne, sa copie sur clé USB, et toute
+              sauvegarde locale (manuelle, avant clôture d'année, avant remise à neuf, de secours avant restauration).
+              <strong>Portée réelle :</strong> cela protège une clé USB ou un fichier perdu/volé — pas un poste déjà compromis,
+              où la base de données est de toute façon accessible.
+            </div>
+          </div>
+        </div>
+        <div id="backup-passphrase-form" style="display:${chiffAuto ? "none" : "flex"};gap:8px;flex-wrap:wrap;width:100%;">
+          <input type="password" id="bp-phrase1" class="input" placeholder="Nouvelle phrase secrète (min. 8 caractères)" style="max-width:280px;" autocomplete="new-password" />
+          <input type="password" id="bp-phrase2" class="input" placeholder="Confirmez la phrase" style="max-width:280px;" autocomplete="new-password" />
+          <button class="btn btn-primary btn-sm" onclick="activerChiffrementAutoSauvegardes()">🔒 Activer le chiffrement automatique</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${chiffAuto
+            ? `<button class="btn btn-outline btn-sm" onclick="document.getElementById('backup-passphrase-form').style.display='flex'">✏️ Modifier la phrase</button>
+               <button class="btn btn-danger-soft btn-sm" onclick="desactiverChiffrementAutoSauvegardes()">🔓 Désactiver</button>`
+            : ""}
+        </div>
+      </div>
 
-      <div class="table-wrap">
+      <div id="integrity-report-banner" style="display:none;margin:14px 0;"></div>
+
+      <div class="table-wrap" style="margin-top:14px;">
         <table class="data-table">
           <thead>
             <tr>
@@ -285,14 +321,14 @@ window.renderParametres = async function renderNebulaParametres(view) {
           <tbody>
             ${archives.length ? archives.map((a) => `
               <tr>
-                <td><code>${esc(a.filename)}</code></td>
+                <td><code>${esc(a.filename)}</code>${a.encrypted ? ` <span class="badge badge-sky" title="Fichier chiffré">🔒</span>` : ""}</td>
                 <td><span class="badge badge-blue">${esc(a.annee_scolaire)}</span></td>
                 <td style="font-size:12px;">${esc(a.date)} (${a.size_kb} Ko)</td>
                 <td style="font-size:12px;">${a.nb_eleves} élèves · ${a.nb_notes} notes</td>
                 <td>
                   ${a.integrity_ok
                     ? `<span class="badge badge-green" title="SHA-256: ${esc(a.sha256_short)}">✅ Intègre (${esc(a.sha256_short.slice(0, 8))}…)</span>`
-                    : `<span class="badge badge-red">❌ Corrompue</span>`}
+                    : `<span class="badge badge-red">❌ Corrompue ou phrase manquante</span>`}
                 </td>
                 <td style="white-space:nowrap;">
                   <button class="btn btn-sm btn-outline" onclick="openReadonlyArchiveModal('${esc(a.filename)}')">👁️ Consulter (Lecture seule)</button>
@@ -646,6 +682,31 @@ async function createVerifiedBackupNow() {
   if (typeof refreshNebulaNotificationCenter === "function") refreshNebulaNotificationCenter();
   showToast("Point de sauvegarde créé et vérifié par PRAGMA integrity_check + SHA-256 !");
   renderParametres(document.getElementById("app-view"));
+}
+
+async function activerChiffrementAutoSauvegardes() {
+  const p1 = document.getElementById("bp-phrase1")?.value || "";
+  const p2 = document.getElementById("bp-phrase2")?.value || "";
+  if (p1.length < 8) return showToast("La phrase secrète doit comporter au moins 8 caractères.", true);
+  if (p1 !== p2) return showToast("Les deux phrases saisies ne correspondent pas.", true);
+  try {
+    await api("/api/nebula/backups/phrase_auto", { method: "POST", body: { action: "definir", passphrase: p1 } });
+    showToast("🔒 Chiffrement automatique activé : les prochaines sauvegardes seront chiffrées.");
+    renderParametres(document.getElementById("app-view"));
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function desactiverChiffrementAutoSauvegardes() {
+  if (!confirm("Désactiver le chiffrement automatique ?\n\nLes prochaines sauvegardes seront créées en clair. Les sauvegardes déjà chiffrées restent protégées et consultables tant que vous ne perdez pas cette phrase.")) return;
+  try {
+    await api("/api/nebula/backups/phrase_auto", { method: "POST", body: { action: "desactiver" } });
+    showToast("🔓 Chiffrement automatique désactivé pour les prochaines sauvegardes.");
+    renderParametres(document.getElementById("app-view"));
+  } catch (err) {
+    showToast(err.message, true);
+  }
 }
 
 async function verifyLiveDatabaseNow() {

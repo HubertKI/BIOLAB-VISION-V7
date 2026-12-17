@@ -126,6 +126,7 @@ API_RBAC_MATRIX = {
     "/api/nebula/backups/chiffrer_usb": ("DIRECTEUR",),
     "/api/nebula/backups/verifier": ("DIRECTEUR",),
     "/api/nebula/backups/restaurer": ("DIRECTEUR",),
+    "/api/nebula/backups/phrase_auto": ("DIRECTEUR",),
     "/api/nebula/archives": ("DIRECTEUR",),
     "/api/nebula/archives/consulter": ("DIRECTEUR",),
     "/api/nebula/sessions": ("DIRECTEUR",),

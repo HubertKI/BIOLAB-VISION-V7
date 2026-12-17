@@ -11,6 +11,7 @@ import sys
 from datetime import datetime
 
 from core.database import BACKUP_DIR, DB_PATH, V6_CANONICAL_TABLES, list_applied_migrations
+from core.backup import get_latest_backup_info
 
 
 def _ensure_security_alerts_table(conn):
@@ -95,14 +96,12 @@ def build_technical_health_status(conn, local_ips=None):
     sqlite_ver = sqlite3.sqlite_version
 
     db_size_kb = round(os.path.getsize(DB_PATH) / 1024, 1) if os.path.isfile(DB_PATH) else 0.0
-    backups_count = 0
-    latest_backup = "Aucune"
-    if os.path.isdir(BACKUP_DIR):
-        bfiles = sorted([f for f in os.listdir(BACKUP_DIR) if f.endswith((".db", ".biolab_enc"))])
-        backups_count = len(bfiles)
-        if bfiles:
-            latest_fp = max((os.path.join(BACKUP_DIR, f) for f in bfiles), key=os.path.getmtime)
-            latest_backup = f"{os.path.basename(latest_fp)} ({datetime.fromtimestamp(os.path.getmtime(latest_fp)).strftime('%d/%m/%Y %H:%M')})"
+    backups_count = len([f for f in os.listdir(BACKUP_DIR) if f.endswith((".db", ".biolab_enc"))]) if os.path.isdir(BACKUP_DIR) else 0
+    derniere_sauvegarde = get_latest_backup_info()
+    latest_backup = (
+        f"{derniere_sauvegarde['filename']} ({derniere_sauvegarde['modified_at']})"
+        if derniere_sauvegarde else "Aucune"
+    )
 
     existing_tables = {
         r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
@@ -161,6 +160,7 @@ def build_technical_health_status(conn, local_ips=None):
         "migrations": list_applied_migrations(conn),
         "backups_count": backups_count,
         "latest_backup": latest_backup,
+        "derniere_sauvegarde": derniere_sauvegarde,
         "table_counts": table_counts,
         "counts": counts,
         "offline_openpyxl_bundled": openpyxl_available,

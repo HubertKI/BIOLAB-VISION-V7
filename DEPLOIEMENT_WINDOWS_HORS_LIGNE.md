@@ -93,7 +93,9 @@ Ne lancez pas le programme directement depuis l’aperçu du ZIP : il faut d’a
 
 ## 5. Vérification avant la mise en service
 
-Sur un vrai PC Windows, vérifiez au minimum :
+Chaque pack contient désormais le dossier `tests/` et un lanceur **`VERIFIER_INSTALLATION.bat`** : double-cliquez dessus pour exécuter automatiquement les 87 tests sur une base temporaire (votre base réelle `data/ceg_diabo.db` n'est jamais ouverte par ces tests). C'est le premier réflexe à avoir après une installation ou une mise à jour.
+
+Sur un vrai PC Windows, vérifiez ensuite au minimum :
 
 - ouverture de la fenêtre et du repli navigateur ;
 - création du Directeur et connexion d’un autre profil ;

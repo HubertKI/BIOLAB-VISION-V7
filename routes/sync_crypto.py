@@ -20,6 +20,8 @@ PRIVATE_PARAM_KEYS = frozenset({
     "home_pack_signing_token",
     "home_pack_scope",
     "home_pack_matricule",
+    "backup_passphrase",
+    "backup_chiffrement_actif",
 })
 
 # Paramètres de sécurité qui ne doivent jamais être imposés par un fichier importé

@@ -25,9 +25,12 @@ const plDateFr = (iso) => {
 (function plInjectStyles() {
   const st = document.createElement("style");
   st.textContent = `
-    .pl-alert-card{border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+    .pl-alert-card{border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;max-width:100%;}
+    .pl-alert-card > div{min-width:0;overflow-wrap:anywhere;}
+    .pl-alert-card > button{flex:0 0 auto;}
     .pl-alert-card.rouge{background:linear-gradient(90deg,rgba(239,68,68,.16),rgba(245,158,11,.10));border:1px solid rgba(239,68,68,.45);}
     .pl-alert-card.vert{background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.4);}
+    .pl-alert-card.ambre{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);}
     .pl-alert-big{font-size:26px;font-weight:900;line-height:1;}
     .pl-motif{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;margin:2px 4px 2px 0;}
     .pl-motif.CHUTE{background:rgba(239,68,68,.15);color:#B91C1C;border:1px solid rgba(239,68,68,.45);}

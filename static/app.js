@@ -1133,6 +1133,7 @@ function printEmploiDuTempsProf() {
 // ==========================================================================
 async function renderDashboard(view) {
   const d = await api("/api/dashboard");
+  window._lastDashboardData = d;
   const k = d.kpis;
 
   const maxMonth = Math.max(...d.courbe_mois.map((m) => m.total), 10000);
