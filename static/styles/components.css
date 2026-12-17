@@ -44,18 +44,23 @@
 
 .grid-2 {
   display: grid;
-  grid-template-columns: 1.35fr 1fr;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 18px;
 }
 
 .grid-equal {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
 
+.grid-2 > *,
+.grid-equal > * {
+  min-width: 0;
+}
+
 @media (max-width: 1024px) {
-  .grid-2, .grid-equal { grid-template-columns: 1fr; }
+  .grid-2, .grid-equal { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------------- INDICATEURS DYNAMIQUES & KPI NEBULA ---------------- */
@@ -242,6 +247,22 @@
   padding: 5.5px 10.5px;
   font-size: 12px;
   border-radius: 7px;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+.hub-btn:focus-visible,
+.class-pill:focus-visible,
+.prof-room-card:focus-visible {
+  outline: 3px solid var(--nebula-neon-cyan);
+  outline-offset: 3px;
+}
+
+.btn:disabled,
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .form-grid {
@@ -479,7 +500,8 @@
 }
 
 .user-session-pill {
-  display: inline-flex;
+  /* Le profil et ses actions sont regroupés dans le dock de la barre latérale. */
+  display: none !important;
   align-items: center;
   gap: 8px;
   background: rgba(37, 99, 235, 0.18);

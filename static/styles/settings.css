@@ -1,0 +1,450 @@
+/* ==========================================================================
+   BIOLAB NEBULA — PARAMÈTRES · NAVIGATION, FORMULAIRES ET LECTURE MOBILE
+   Les actions d'administration et les documents officiels restent inchangés.
+   ========================================================================== */
+
+.settings-workspace,
+.settings-workspace-card,
+.settings-inner {
+  min-width: 0;
+}
+
+.settings-status-strip {
+  margin-bottom: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.settings-status-strip > div {
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid rgba(34, 211, 238, 0.20);
+  border-radius: 11px;
+  background: linear-gradient(145deg, rgba(22, 35, 64, 0.86), rgba(17, 27, 50, 0.86));
+}
+
+.settings-status-strip span {
+  display: block;
+  color: var(--nebula-text-dim);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+}
+
+.settings-status-strip strong {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  color: var(--nebula-ice-white);
+  font-size: 13px;
+}
+
+/* ---------------- NEUF RUBRIQUES ---------------- */
+.settings-tabs {
+  display: flex;
+  gap: 5px;
+  padding: 5px 7px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(34, 211, 238, 0.35) transparent;
+}
+
+.settings-tab {
+  appearance: none;
+  flex: 1 1 0;
+  min-width: 105px;
+  min-height: 58px;
+  padding: 8px 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-bottom: 3px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--nebula-text-soft);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  scroll-snap-align: center;
+}
+
+.settings-tab:hover {
+  background: rgba(37, 99, 235, 0.10);
+  color: var(--nebula-ice-white);
+}
+
+.settings-tab.active {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.10), rgba(34, 211, 238, 0.14));
+  border-color: rgba(34, 211, 238, 0.25);
+  border-bottom-color: var(--nebula-neon-cyan);
+  color: var(--nebula-neon-cyan);
+}
+
+.settings-tab-number {
+  color: var(--nebula-text-dim);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.settings-tab.active .settings-tab-number {
+  color: var(--nebula-neon-cyan);
+}
+
+.settings-tab-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* ---------------- FORMULAIRES ET CARTES INTERNES ---------------- */
+.settings-inner > *,
+.settings-inner .grid-equal > *,
+.settings-inner .grid-2 > *,
+.settings-subcard {
+  min-width: 0;
+}
+
+.settings-form-grid {
+  gap: 13px;
+}
+
+.settings-form-grid > * {
+  min-width: 0;
+}
+
+.settings-form-grid .form-group {
+  min-width: 0;
+}
+
+.settings-form-grid .input {
+  max-width: 100%;
+}
+
+.settings-form-grid .form-group > label {
+  line-height: 1.4;
+}
+
+.settings-inner > .btn:last-child,
+.settings-account-create > .btn:last-child,
+.settings-account-create > div:last-child > .btn {
+  min-height: 42px;
+}
+
+.settings-rule-banner {
+  line-height: 1.55;
+}
+
+.settings-subcard {
+  overflow: hidden;
+}
+
+.settings-subcard > .card-header,
+.settings-subcard > .card-body {
+  min-width: 0;
+}
+
+.settings-logo-panel > label {
+  line-height: 1.45 !important;
+}
+
+.settings-logo-layout {
+  min-width: 0;
+}
+
+.settings-logo-layout > div:last-child {
+  min-width: 0;
+}
+
+.settings-logo-panel .btn {
+  white-space: normal;
+}
+
+/* ---------------- CLÔTURE ANNUELLE ---------------- */
+.settings-steps-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+.settings-step-card {
+  min-width: 0;
+  line-height: 1.4;
+}
+
+/* ---------------- SAUVEGARDES ---------------- */
+.settings-backup-actions {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 9px !important;
+}
+
+.settings-backup-actions .btn {
+  width: 100%;
+  min-height: 42px;
+  white-space: normal;
+}
+
+/* ---------------- TABLEAUX ---------------- */
+.settings-table-wrap {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+}
+
+.settings-table {
+  min-width: 0;
+}
+
+.settings-table td,
+.settings-table th {
+  overflow-wrap: anywhere;
+}
+
+.settings-table td code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.settings-table td .input {
+  min-width: 0;
+}
+
+.settings-table td .btn {
+  white-space: normal;
+}
+
+.settings-table .settings-coef-matrix,
+.settings-coef-matrix {
+  min-width: 650px;
+}
+
+/* ---------------- PETITS ÉCRANS ---------------- */
+@media (max-width: 1200px) {
+  .settings-tab {
+    flex: 0 0 137px;
+  }
+
+  .settings-steps-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 960px) {
+  .settings-status-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-tab {
+    flex: 0 0 156px;
+    min-height: 53px;
+  }
+
+  .settings-backup-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .settings-workspace-card > .card-body {
+    padding: 12px 10px;
+  }
+
+  .settings-status-strip {
+    gap: 8px;
+    margin-bottom: 13px;
+  }
+
+  .settings-status-strip > div {
+    padding: 10px;
+  }
+
+  .settings-status-strip strong {
+    font-size: 11.5px;
+  }
+
+  .settings-tab {
+    flex-basis: 151px;
+    font-size: 10.5px;
+  }
+
+  .settings-form-grid {
+    gap: 11px;
+  }
+
+  .settings-inner > .btn:last-child,
+  .settings-account-create > .btn:last-child,
+  .settings-account-create > div:last-child > .btn {
+    width: 100%;
+  }
+
+  .settings-logo-layout {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .settings-logo-layout > div:last-child {
+    width: 100%;
+  }
+
+  .settings-logo-layout > div:last-child > div:first-child {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-logo-layout .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .settings-steps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .settings-backup-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-tab-mise_en_service .card-body > div[style*="justify-content:space-between"] {
+    align-items: flex-start !important;
+    flex-direction: column;
+  }
+
+  /* Chaque ligne devient une carte sans dupliquer les champs ni leurs IDs. */
+  .settings-table-wrap {
+    overflow: visible !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .settings-table,
+  .settings-table tbody {
+    display: block;
+    min-width: 0;
+    background: transparent !important;
+  }
+
+  .settings-table thead {
+    display: none;
+  }
+
+  .settings-table tbody {
+    display: grid;
+    gap: 10px;
+  }
+
+  .settings-table tbody tr {
+    min-width: 0;
+    padding: 11px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border: 1px solid rgba(34, 211, 238, 0.20);
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(22, 35, 64, 0.88), rgba(17, 27, 50, 0.88)) !important;
+  }
+
+  .settings-table tbody td {
+    min-width: 0;
+    padding: 7px 0 !important;
+    display: grid;
+    grid-template-columns: minmax(94px, 0.42fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--nebula-ice-white) !important;
+    white-space: normal !important;
+  }
+
+  .settings-table tbody td::before {
+    content: attr(data-label);
+    color: var(--nebula-text-dim);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.35;
+    text-transform: uppercase;
+  }
+
+  .settings-table tbody td[colspan] {
+    display: block;
+    padding: 12px 4px !important;
+    text-align: center !important;
+  }
+
+  .settings-table tbody td[colspan]::before {
+    display: none;
+  }
+
+  .settings-table tbody td .input {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 37px;
+  }
+
+  .settings-table tbody td .btn {
+    display: block;
+    width: 100%;
+    min-height: 37px;
+    margin: 2px 0;
+    white-space: normal;
+  }
+
+  .settings-table tbody td > label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .settings-table tbody td > code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .settings-table tbody td > .badge,
+  .settings-table tbody td > span.badge {
+    justify-self: start;
+  }
+
+  .settings-table tbody td > div[style*="white-space:nowrap"] {
+    white-space: normal !important;
+  }
+
+  .settings-coef-matrix {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .settings-status-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-steps-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .settings-table tbody td {
+    grid-template-columns: minmax(82px, 0.42fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 390px) {
+  .settings-tab {
+    flex-basis: 143px;
+  }
+
+  .settings-table tbody td {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .settings-table tbody td::before {
+    font-size: 8.5px;
+  }
+}

@@ -1,0 +1,252 @@
+# BIOLAB_VISION — Guide utilisateur
+
+## 1. À quoi sert le logiciel ?
+
+BIOLAB_VISION est un logiciel local de gestion d’établissement scolaire ou de formation. Il fonctionne sans connexion Internet et regroupe :
+
+- les élèves et les inscriptions ;
+- les classes, séries et coefficients ;
+- les enseignants et les emplois du temps ;
+- les notes, bulletins et contrôles pédagogiques ;
+- l’assiduité et la vie scolaire ;
+- la caisse et la trésorerie ;
+- les documents officiels et leurs archives ;
+- la synchronisation entre postes ;
+- les comptes, la sécurité et les sauvegardes.
+
+Les données sont enregistrées sur le poste local. Une sauvegarde externe régulière reste indispensable.
+
+## 2. Ouvrir le logiciel
+
+### Avec le pack léger Windows
+
+1. Installez Python 3.12 64 bits si ce n’est pas déjà fait.
+2. Extrayez l’archive dans un dossier local.
+3. Lancez `1_CREER_RACCOURCI_SUR_LE_BUREAU.bat` ou `LANCER_BIOLAB_VISION.bat`.
+4. Le logiciel s’ouvre dans sa fenêtre Windows ou dans le navigateur de secours.
+
+### Avec un pack autonome
+
+Lorsque le runtime Windows est fourni, lancez `0_INSTALLER_AUTOMATIQUEMENT_SUR_CE_PC.bat`. Python n’est alors pas nécessaire.
+
+Ne lancez pas le programme directement depuis l’aperçu d’un ZIP : extrayez d’abord l’archive.
+
+## 3. Première ouverture
+
+1. L’assistant de premier lancement demande de créer le compte **Directeur**.
+2. Choisissez un identifiant et un mot de passe d’au moins **8 caractères**.
+3. Le Directeur crée ensuite les autres comptes dans **Paramètres › Comptes**.
+4. Chaque utilisateur doit changer son mot de passe à sa première connexion.
+
+Aucun mot de passe personnel ne doit être partagé dans un document, un message ou une capture d’écran.
+
+## 4. Les profils et leurs accès
+
+| Profil | Accès principal |
+|---|---|
+| **Directeur** | Administration complète, pédagogie, finances, documents et sauvegardes |
+| **Censeur** | Scolarité, classes, enseignants, notes, assiduité et documents pédagogiques |
+| **Intendant** | Caisse, paiements, dépenses et situation financière des élèves |
+| **Professeur** | Ses classes et matières attribuées, saisie des notes et son emploi du temps |
+
+Un profil ne peut pas ouvrir les rubriques qui ne lui sont pas autorisées. Les comptes peuvent être désactivés sans effacer l’historique.
+
+## 5. Se repérer dans l’interface
+
+- **Menu latéral** : les six espaces de travail.
+- **Recherche du menu** : filtre les rubriques disponibles pour votre profil.
+- **Recherche globale** : recherche un élève, une classe, une matière, un reçu ou un document autorisé.
+- **Année et trimestre** : sélection de la période de travail.
+- **Tableaux clairs / 100 % sombre** : change le contraste de l’interface.
+- **Bouton Actions sur petit écran** : regroupe les actions secondaires.
+- **Onglets** : utilisez les flèches du clavier, Début et Fin pour vous déplacer.
+
+Sur téléphone ou tablette, le menu devient un tiroir et les tableaux importants sont présentés sous forme de cartes lorsque cela facilite la lecture.
+
+## 6. Organiser la rentrée
+
+### 6.1 Vérifier les classes
+
+Ouvrez **Scolarité › Classes, Séries & Coefficients**.
+
+L’onglet **Classes** permet de :
+
+- créer une classe ;
+- vérifier la série, la salle et l’effectif ;
+- identifier le professeur principal ;
+- ouvrir la liste ou la fiche de la classe.
+
+L’onglet **Matières & coefficients** permet de :
+
+- choisir la classe à configurer ;
+- ajouter ou mettre à jour une discipline ;
+- définir son coefficient ;
+- affecter l’enseignant titulaire ;
+- retirer une discipline si nécessaire.
+
+Les coefficients validés peuvent être verrouillés. Pour les modifier, utilisez le **Centre d’édition sécurisée** selon les règles de votre établissement.
+
+### 6.2 Identifier les enseignants
+
+Ouvrez **Scolarité › Enseignants, Codes & EDT**.
+
+- **Identification** : coordonnées, matières, classes et actions du compte.
+- **Répartition** : classes tenues et volumes horaires.
+- **Emplois du temps** : ajout de séances avec contrôle des pauses et des chevauchements.
+- **Suivi & Fiche B** : assiduité, ponctualité, cahier de textes et suivi annuel.
+- **Actes** : documents administratifs disponibles.
+
+Le code provisoire d’un enseignant doit lui être transmis de manière privée. Il devra le changer à sa première connexion.
+
+### 6.3 Inscrire un élève
+
+Ouvrez **Scolarité › Dossiers Élèves & Inscriptions**, puis **Inscription**.
+
+Renseignez notamment :
+
+- nom, prénoms et sexe ;
+- date et lieu de naissance ;
+- classe et statut pédagogique ;
+- coordonnées du parent ou du responsable ;
+- frais éventuels et paiement initial si nécessaire.
+
+Le matricule est généré automatiquement si vous ne le renseignez pas. Vérifiez la fiche avant de produire un certificat ou une carte scolaire.
+
+## 7. Saisir les notes et produire les bulletins
+
+Ouvrez **Pédagogie › Notes, Moyennes & Bulletins**.
+
+1. Choisissez la classe, la matière et le trimestre.
+2. Vérifiez le nombre de devoirs et la présence de la composition.
+3. Saisissez les notes dans la grille.
+4. Utilisez les flèches et Entrée pour vous déplacer.
+5. Vérifiez les moyennes et les statuts particuliers : `AJ`, `ANJ`, `DISP`.
+6. Ouvrez **Vérification** pour contrôler la liste.
+7. Ouvrez **Bulletins** pour consulter les moyennes et imprimer.
+
+Les calculs sont effectués par le logiciel selon les règles configurées. Ne modifiez pas les coefficients ou la formule annuelle sans validation responsable.
+
+Les autres onglets permettent le contrôle pédagogique, les statistiques, le palmarès et les examens selon votre profil.
+
+## 8. Suivre l’assiduité et la conduite
+
+Ouvrez **Pédagogie › Vie Scolaire, Assiduité & Conduite**.
+
+- **Assiduité** : absences justifiées et non justifiées, retards et signalements.
+- **Billets & convocations** : création des documents destinés aux familles.
+- **Parents & SMS** : préparation des messages et relevés disponibles.
+
+L’aperçu de conduite se met à jour pendant la saisie. Enregistrez ensuite pour conserver les changements.
+
+## 9. Utiliser la caisse
+
+Ouvrez **Finances › Caisse, Reçus & Trésorerie**.
+
+- **Encaisser** : sélectionnez l’élève, vérifiez le total annuel, le montant déjà versé et le reste à payer, puis enregistrez le versement.
+- **Relances** : repérez les élèves ayant un reste à payer et ouvrez directement l’encaissement.
+- **Dépenses** : enregistrez les décaissements avec leur justification.
+- **Vacataires** : consultez les éléments de rémunération disponibles.
+- **Audit** : consultez les opérations tracées.
+- **Clôtures** : consultez les arrêtés et les synthèses de période.
+
+Vérifiez toujours le montant et l’élève avant de valider. Les reçus et les opérations financières sont tracés.
+
+## 10. Produire les documents
+
+Ouvrez **Documents**.
+
+### Générer
+
+Choisissez d’abord la classe cible, puis le document :
+
+- fiche de notes vierge ;
+- fiche avec notes pré-remplies ;
+- liste d’appel hebdomadaire ;
+- planche de cartes scolaires avec photos et QR codes.
+
+Les certificats individuels se produisent depuis le dossier de l’élève.
+
+### Statistiques DPEPS
+
+Consultez les effectifs par classe, sexe et statut, puis ouvrez la **Version officielle DPEPS** ou téléchargez le fichier Excel.
+
+### Archives
+
+Le registre permet de rechercher une pièce par référence, titre, élève ou type. Une archive peut être rouverte et réimprimée à l’identique.
+
+Dans un aperçu avant impression, utilisez **Archiver au registre** pour conserver une copie officielle numérotée.
+
+## 11. Synchroniser plusieurs postes
+
+Ouvrez **Système › Synchro Domicile ↔ Collège**.
+
+Deux modes sont disponibles :
+
+- **Fichier `.biolab`** : export et transfert par clé USB ou autre support hors ligne ;
+- **Réseau local** : envoi direct lorsque les postes sont sur le même réseau autorisé.
+
+Un Pack École est prévu pour un enseignant déterminé. Il ne contient pas son mot de passe et ne lui permet de signer que ses propres classes et matières.
+
+Avant une fusion, vérifiez l’auteur, le contenu et le résultat affiché par l’assistant. Ne fusionnez jamais un fichier dont vous ne connaissez pas l’origine.
+
+## 12. Sauvegarder et restaurer
+
+Ouvrez **Paramètres › Sauvegardes**.
+
+### Sauvegardes recommandées
+
+- créez une sauvegarde locale vérifiée avant une opération importante ;
+- téléchargez régulièrement une copie sur une clé USB dédiée ;
+- utilisez la sauvegarde chiffrée pour un support externe ;
+- conservez plusieurs copies dans deux emplacements différents.
+
+### Restaurer
+
+La restauration remplace la base active. Elle doit être effectuée uniquement après avoir :
+
+1. vérifié le fichier et son intégrité ;
+2. créé une sauvegarde de secours de l’état actuel ;
+3. confirmé que vous restaurez la bonne année et le bon établissement.
+
+Pour un essai, utilisez toujours une copie de la base et non la base de production.
+
+## 13. Sécurité et paramètres
+
+Le menu **Paramètres** regroupe :
+
+- le timbre, le logo et les options d’impression ;
+- les comptes et les profils ;
+- la clôture annuelle ;
+- les sauvegardes ;
+- la sécurité réseau et les sessions ;
+- l’audit technique ;
+- la mise en service ;
+- le centre d’édition sécurisée ;
+- les informations sur le logiciel.
+
+Les valeurs critiques validées sont verrouillées. Leur réouverture nécessite les autorisations et la justification prévues par le logiciel.
+
+## 14. Dépannage
+
+| Problème | Vérification recommandée |
+|---|---|
+| Le logiciel ne démarre pas | Extraire complètement le pack et vérifier Python 3.12 pour le pack léger |
+| Le port est déjà utilisé | Fermer l’ancienne instance avec `ARRETER_SERVEUR_ARRIERE_PLAN.bat` |
+| La fenêtre native ne s’ouvre pas | Utiliser `LANCER_DANS_LE_NAVIGATEUR_MODE_SECOURS.bat` |
+| L’export Excel échoue | Vérifier `openpyxl` et `et_xmlfile` dans `vendor/` ou l’installation hors ligne |
+| L’imprimante n’est pas détectée | Utiliser la recherche d’imprimante ou choisir l’enregistrement PDF |
+| Un onglet est refusé | Vérifier le profil du compte et les éventuels verrous de période |
+| Une valeur critique est bloquée | Demander au Directeur une réouverture dans le Centre d’édition sécurisée |
+| Une erreur persiste | Noter l’heure et le message, puis consulter le journal technique sans partager de mot de passe |
+
+## 15. Bonnes pratiques quotidiennes
+
+- vérifiez l’année et le trimestre avant de saisir ;
+- contrôlez l’élève et la classe avant chaque validation ;
+- consultez l’aperçu avant d’imprimer ;
+- ne partagez pas les mots de passe ;
+- faites une sauvegarde après une journée de saisie importante ;
+- testez les restaurations sur une copie ;
+- conservez le pack d’installation et son rapport d’intégrité.
+
+Pour les détails techniques de préparation des archives Windows, consultez `DEPLOIEMENT_WINDOWS_HORS_LIGNE.md`.

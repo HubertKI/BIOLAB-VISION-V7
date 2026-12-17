@@ -1,0 +1,530 @@
+/* ==========================================================================
+   BIOLAB NEBULA — CAISSE & TRÉSORERIE · ENCAISSEMENT ET LECTURE MOBILE
+   Les validations financières et les documents officiels restent inchangés.
+   ========================================================================== */
+
+/* ---------------- NAVIGATION DES 6 RUBRIQUES FINANCIÈRES ---------------- */
+.caisse-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.caisse-tab {
+  appearance: none;
+  min-width: 0;
+  min-height: 58px;
+  padding: 9px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--nebula-text-soft);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.caisse-tab:hover {
+  background: rgba(37, 99, 235, 0.10);
+  color: var(--nebula-ice-white);
+}
+
+.caisse-tab.active {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.08), rgba(34, 211, 238, 0.14));
+  border-bottom-color: var(--nebula-neon-cyan);
+  color: var(--nebula-neon-cyan);
+}
+
+.caisse-tab-number {
+  color: var(--nebula-text-dim);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.caisse-tab.active .caisse-tab-number {
+  color: var(--nebula-neon-cyan);
+}
+
+.caisse-tab-icon {
+  font-size: 14px;
+}
+
+/* ---------------- INDICATEURS FINANCIERS ---------------- */
+.caisse-kpis .finance-money {
+  font-size: 22px;
+}
+
+.caisse-kpis .kpi-sub {
+  margin-top: 3px;
+}
+
+/* ---------------- FORMULAIRE D'ENCAISSEMENT ---------------- */
+.caisse-entry-grid {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
+}
+
+.payment-panel {
+  align-self: start;
+  padding: 16px;
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(22, 35, 64, 0.88), rgba(8, 15, 32, 0.74));
+  box-shadow: 0 12px 30px rgba(3, 8, 20, 0.30);
+}
+
+.payment-panel-head,
+.payment-panel-head > div,
+.receipts-panel-head,
+.relances-header,
+.finance-section-heading {
+  display: flex;
+  align-items: center;
+}
+
+.payment-panel-head {
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.payment-panel-head > div {
+  min-width: 0;
+  gap: 10px;
+}
+
+.payment-panel-head h3,
+.receipts-panel-head h3,
+.relances-header h3,
+.finance-section-heading h3 {
+  margin: 0;
+  color: var(--nebula-ice-white);
+  font-size: 15px;
+  font-weight: 850;
+}
+
+.payment-panel-head p,
+.relances-header p,
+.finance-section-heading p {
+  margin-top: 3px;
+  color: var(--nebula-text-soft);
+  font-size: 11.5px;
+}
+
+.payment-panel-icon {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.payment-student-field {
+  margin-bottom: 10px;
+}
+
+.payment-student-summary {
+  margin-bottom: 12px;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  border: 1px solid rgba(34, 211, 238, 0.20);
+  border-radius: 10px;
+  background: rgba(8, 15, 32, 0.58);
+}
+
+.payment-student-summary > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.payment-student-summary span {
+  color: var(--nebula-text-soft);
+  font-size: 10px;
+}
+
+.payment-student-summary strong {
+  color: var(--nebula-ice-white);
+  font-size: 12.5px;
+}
+
+.payment-student-summary .is-paid,
+.finance-mobile-details .is-paid {
+  color: #34D399;
+}
+
+.payment-student-summary .is-due {
+  color: #FBBF24;
+}
+
+.payment-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.payment-amount {
+  font-size: 16px;
+  font-weight: 850;
+}
+
+.payment-label-field {
+  margin-top: 10px;
+}
+
+.payment-submit {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 11px;
+}
+
+.receipts-panel {
+  min-width: 0;
+}
+
+.receipts-panel-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.receipts-panel-head > div > span {
+  display: block;
+  margin-top: 3px;
+  color: var(--nebula-text-soft);
+  font-size: 11.5px;
+}
+
+/* ---------------- RELANCES ET DÉPENSES ---------------- */
+.relances-header,
+.finance-section-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.relances-header {
+  margin-bottom: 14px;
+}
+
+.relances-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.expense-form-panel {
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.20);
+  border-radius: 12px;
+  background: rgba(8, 15, 32, 0.52);
+}
+
+.finance-section-heading {
+  margin-bottom: 13px;
+}
+
+.expense-form-grid {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.85fr) minmax(220px, 1.35fr) minmax(170px, 1fr) minmax(125px, 0.65fr) auto;
+  align-items: start;
+  gap: 10px;
+}
+
+.expense-submit {
+  align-self: end;
+  min-height: 38px;
+  white-space: nowrap;
+}
+
+/* ---------------- CLÔTURES ---------------- */
+.closure-grid {
+  align-items: start;
+}
+
+.closure-summary {
+  margin-bottom: 12px;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  border-radius: 10px;
+  background: rgba(8, 15, 32, 0.65);
+}
+
+/* ---------------- CARTES MOBILES COMMUNES ---------------- */
+.receipt-mobile-list,
+.relance-mobile-list,
+.expense-mobile-list {
+  display: none;
+}
+
+@media (max-width: 1280px) {
+  .expense-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .expense-submit {
+    width: 100%;
+  }
+}
+
+@media (max-width: 1100px) {
+  .caisse-entry-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .caisse-tab-number {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .caisse-tabs {
+    display: flex;
+    gap: 5px;
+    padding: 5px 7px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(34, 211, 238, 0.35) transparent;
+  }
+
+  .caisse-tab {
+    flex: 0 0 126px;
+    min-height: 52px;
+    padding: 8px 6px;
+    border: 1px solid transparent;
+    border-bottom: 2px solid transparent;
+    border-radius: 9px;
+    scroll-snap-align: center;
+  }
+
+  .caisse-tab.active {
+    border-color: rgba(34, 211, 238, 0.30);
+    border-bottom-color: var(--nebula-neon-cyan);
+  }
+
+  .caisse-tab-number {
+    display: inline;
+  }
+}
+
+@media (max-width: 700px) {
+  .caisse-workspace > .card-body {
+    padding: 12px 10px;
+  }
+
+  .payment-panel {
+    padding: 14px;
+  }
+
+  .receipts-panel-head,
+  .relances-header {
+    align-items: flex-start;
+  }
+
+  .receipts-panel-head .btn,
+  .relances-actions,
+  .relances-actions .btn {
+    width: 100%;
+  }
+
+  .relances-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .relances-actions .btn,
+  .receipts-panel-head .btn {
+    min-height: 42px;
+    white-space: normal;
+  }
+
+  .expense-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .expense-submit {
+    min-height: 42px;
+  }
+
+  .receipts-table-wrap,
+  .relances-table-wrap,
+  .expenses-table-wrap {
+    display: none;
+  }
+
+  .receipt-mobile-list,
+  .relance-mobile-list,
+  .expense-mobile-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .finance-mobile-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid rgba(34, 211, 238, 0.20);
+    border-radius: 13px;
+    background: linear-gradient(145deg, rgba(22, 35, 64, 0.88), rgba(17, 27, 50, 0.88));
+    box-shadow: 0 9px 24px rgba(3, 8, 20, 0.28);
+  }
+
+  .finance-mobile-card.is-cancelled {
+    opacity: 0.64;
+  }
+
+  .finance-mobile-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .finance-mobile-amount,
+  .finance-mobile-due,
+  .finance-mobile-expense {
+    font-size: 14px;
+  }
+
+  .finance-mobile-amount {
+    color: #34D399;
+  }
+
+  .finance-mobile-due {
+    color: #FBBF24;
+  }
+
+  .finance-mobile-expense {
+    color: #F87171;
+  }
+
+  .finance-mobile-person {
+    margin-top: 11px;
+    color: var(--nebula-ice-white);
+    font-size: 14px;
+    font-weight: 850;
+    line-height: 1.35;
+  }
+
+  .finance-mobile-meta,
+  .finance-mobile-parent,
+  .finance-mobile-cancel {
+    margin-top: 4px;
+    color: var(--nebula-text-soft);
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .finance-mobile-parent {
+    margin-top: 9px;
+  }
+
+  .finance-mobile-cancel {
+    color: #FCA5A5;
+  }
+
+  .finance-mobile-details {
+    margin: 12px 0;
+    padding: 10px 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  }
+
+  .finance-mobile-details dt {
+    color: var(--nebula-text-dim);
+    font-size: 9.5px;
+    text-transform: uppercase;
+  }
+
+  .finance-mobile-details dd {
+    margin-top: 3px;
+    color: var(--nebula-ice-white);
+    font-size: 12px;
+    font-weight: 750;
+  }
+
+  .finance-mobile-actions {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 8px;
+  }
+
+  .finance-mobile-actions .btn,
+  .finance-mobile-main-action {
+    width: 100%;
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 560px) {
+  .caisse-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .caisse-kpis .kpi-card {
+    min-height: 116px;
+    padding: 13px 12px;
+  }
+
+  .caisse-kpis .kpi-icon {
+    display: none;
+  }
+
+  .caisse-kpis .kpi-label {
+    font-size: 9.5px;
+    line-height: 1.35;
+  }
+
+  .caisse-kpis .kpi-value,
+  .caisse-kpis .finance-money {
+    font-size: 18px;
+    line-height: 1.2;
+  }
+
+  .caisse-kpis .kpi-sub {
+    font-size: 10.5px;
+    line-height: 1.35;
+  }
+
+  .payment-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 360px) {
+  .caisse-kpis .kpi-value,
+  .caisse-kpis .finance-money {
+    font-size: 16px;
+  }
+
+  .payment-student-summary strong {
+    font-size: 11px;
+  }
+}

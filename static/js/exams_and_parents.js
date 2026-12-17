@@ -410,26 +410,94 @@ window.previewFichesOrientationPrint = function previewFichesOrientationPrint() 
 // --------------------------------------------------------------------------
 // VOLET 2 — VIE SCOLAIRE ENRICHIE : ASSIDUITÉ + BILLETS A5 + SMS / WHATSAPP
 // --------------------------------------------------------------------------
+function centerActiveVsTab() {
+  const tabs = document.querySelector(".vs-tabs");
+  const active = tabs?.querySelector(".vs-tab.active");
+  if (!tabs || !active || tabs.scrollWidth <= tabs.clientWidth) return;
+  tabs.scrollTo({
+    left: Math.max(0, active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2),
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  });
+}
+
+function handleVsTabKeydown(ev) {
+  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+  if (!keys.includes(ev.key)) return;
+  const tabs = [...ev.currentTarget.querySelectorAll(".vs-tab")];
+  if (!tabs.length) return;
+  const current = Math.max(0, tabs.indexOf(document.activeElement));
+  let next = current;
+  if (ev.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
+  if (ev.key === "ArrowRight") next = (current + 1) % tabs.length;
+  if (ev.key === "Home") next = 0;
+  if (ev.key === "End") next = tabs.length - 1;
+  ev.preventDefault();
+  window._vsFocusTabId = tabs[next].id;
+  tabs[next].click();
+}
+
+function finishVieScolaireRender() {
+  const focusTabId = window._vsFocusTabId || "";
+  window._vsFocusTabId = "";
+  requestAnimationFrame(() => {
+    centerActiveVsTab();
+    if (focusTabId) document.getElementById(focusTabId)?.focus({ preventScroll: true });
+  });
+}
+
+function updateVsLivePreview(el) {
+  const row = el.closest("tr");
+  if (!row) return;
+  const statut = row.querySelector(".vs-statut")?.value || "RAS";
+  const sanctions = row.querySelector(".vs-sanc")?.value.trim() || "";
+  const anj = Number(row.querySelector(".vs-anj")?.value || 0);
+  let label = "Bonne";
+  if (statut && statut !== "RAS") label = sanctions ? `${statut} — ${sanctions}` : statut;
+  else if (sanctions) label = `Passable — ${sanctions}`;
+  else if (anj >= 10) label = "Passable (Absences non justifiées)";
+  const badge = row.querySelector(".vs-bulletin");
+  if (badge) {
+    badge.textContent = label;
+    badge.className = `badge vs-bulletin ${label === "Bonne" ? "badge-green" : "badge-amber"}`;
+  }
+
+  const rows = [...document.querySelectorAll("#vs-table tbody tr")];
+  const totalAnj = rows.reduce((sum, tr) => sum + Number(tr.querySelector(".vs-anj")?.value || 0), 0);
+  const totalRetards = rows.reduce((sum, tr) => sum + Number(tr.querySelector(".vs-ret")?.value || 0), 0);
+  const signalements = rows.filter((tr) => tr.querySelector(".vs-bulletin")?.textContent !== "Bonne").length;
+  const anjEl = document.getElementById("vs-sum-anj");
+  const retEl = document.getElementById("vs-sum-retards");
+  const sigEl = document.getElementById("vs-sum-signalements");
+  if (anjEl) anjEl.textContent = `${totalAnj} h`;
+  if (retEl) retEl.textContent = String(totalRetards);
+  if (sigEl) sigEl.textContent = String(signalements);
+}
+
 window.renderVieScolaire = async function renderNebulaVieScolaire(view) {
   const trim = getActiveTrimestre();
   const cid = Number(STATE.selectedClasseId || STATE.classes[0]?.id);
   STATE.selectedClasseId = cid;
   const sub = STATE.vsSubtab || "assiduite";
+  const vsTabs = [
+    ["assiduite", "📋", "Assiduité", "Assiduité et conduite"],
+    ["billets", "🎫", "Billets & convocations", "Billets d'entrée, de sortie et convocations"],
+    ["parents_sms", "📲", "Parents & SMS", "Relevés et diffusion SMS ou WhatsApp"],
+  ];
 
   view.innerHTML = `
-    <div class="card">
-      <div class="subtabs">
-        <div class="subtab ${sub === 'assiduite' ? 'active' : ''}" onclick="STATE.vsSubtab='assiduite';renderVieScolaire(document.getElementById('app-view'))">
-          📋 1. Assiduité &amp; Conduite (Trimestre ${trim})
-        </div>
-        <div class="subtab ${sub === 'billets' ? 'active' : ''}" onclick="STATE.vsSubtab='billets';renderVieScolaire(document.getElementById('app-view'))">
-          🎫 2. Billets d'Entrée / Sortie &amp; Convocations Parents (Éco A5)
-        </div>
-        <div class="subtab ${sub === 'parents_sms' ? 'active' : ''}" onclick="STATE.vsSubtab='parents_sms';renderVieScolaire(document.getElementById('app-view'))">
-          📲 3. Relevés Demi-Page &amp; Diffusion SMS / WhatsApp APE-AME
-        </div>
+    <div class="card vs-workspace">
+      <div class="subtabs vs-tabs" role="tablist" aria-label="Vie scolaire" onkeydown="handleVsTabKeydown(event)">
+        ${vsTabs.map(([id, icon, label, fullLabel], idx) => `
+          <button type="button" class="subtab vs-tab ${sub === id ? "active" : ""}"
+            id="vs-tab-${id}" data-tab="${id}" role="tab" aria-selected="${sub === id}"
+            aria-controls="vs-inner-body" aria-label="${esc(fullLabel)}" tabindex="${sub === id ? "0" : "-1"}"
+            onclick="STATE.vsSubtab='${id}';navigateTo('viescolaire')">
+            <span class="vs-tab-number">${String(idx + 1).padStart(2, "0")}</span>
+            <span class="vs-tab-icon" aria-hidden="true">${icon}</span><span>${esc(label)}</span>
+          </button>
+        `).join("")}
       </div>
-      <div class="card-body" id="vs-inner-body">Chargement…</div>
+      <div class="card-body" id="vs-inner-body" role="tabpanel" aria-labelledby="vs-tab-${esc(sub)}">Chargement…</div>
     </div>
   `;
 
@@ -437,20 +505,24 @@ window.renderVieScolaire = async function renderNebulaVieScolaire(view) {
 
   if (sub === "assiduite") {
     const res = await api(`/api/vie_scolaire?classe_id=${cid}&trimestre=${trim}`);
+    const totalAnj = res.lignes.reduce((sum, l) => sum + Number(l.absences_non_justifiees_h || 0), 0);
+    const totalRetards = res.lignes.reduce((sum, l) => sum + Number(l.retards || 0), 0);
+    const signalements = res.lignes.filter((l) => l.conduite_bulletin !== "Bonne").length;
     inner.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-        <div>
-          <strong>Vie Scolaire, Assiduité &amp; Conduite — Trimestre ${trim}</strong>
-          <div style="font-size:12px;color:#9FB2D4;">La Conduite s'affiche automatiquement à « Bonne » sur le bulletin lorsqu'aucun signalement n'est saisi.</div>
-        </div>
-        <div style="display:flex;gap:10px;align-items:center;">
-          <select class="input" onchange="STATE.selectedClasseId=Number(this.value);renderVieScolaire(document.getElementById('app-view'))">
-            ${STATE.classes.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.nom)}</option>`).join("")}
-          </select>
-          <button class="btn btn-primary" onclick="saveVieScolaire(${trim})">💾 Enregistrer Vie Scolaire</button>
+      <div class="vs-header">
+        <div class="vs-header-copy"><h3>Assiduité &amp; conduite · Trimestre ${trim}</h3><p>Sans signalement, la conduite affichée sur le bulletin est automatiquement « Bonne ».</p></div>
+        <div class="vs-header-actions">
+          <div class="form-group"><label for="vs-classe">Classe</label><select id="vs-classe" class="input" onchange="STATE.selectedClasseId=Number(this.value);renderVieScolaire(document.getElementById('app-view'))">${STATE.classes.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.nom)}</option>`).join("")}</select></div>
+          <button type="button" class="btn btn-primary" onclick="saveVieScolaire(${trim})">💾 Enregistrer</button>
         </div>
       </div>
-      <div class="table-wrap">
+      <div class="vs-summary">
+        <div><span>Élèves suivis</span><strong>${res.lignes.length}</strong></div>
+        <div><span>Absences non justifiées</span><strong id="vs-sum-anj" class="is-warning">${totalAnj} h</strong></div>
+        <div><span>Retards cumulés</span><strong id="vs-sum-retards">${totalRetards}</strong></div>
+        <div><span>Signalements</span><strong id="vs-sum-signalements" class="is-warning">${signalements}</strong></div>
+      </div>
+      <div class="table-wrap vs-table-wrap">
         <table class="data-table" id="vs-table">
           <thead>
             <tr>
@@ -466,26 +538,27 @@ window.renderVieScolaire = async function renderNebulaVieScolaire(view) {
           <tbody>
             ${res.lignes.map((l) => `
               <tr data-eleve-id="${l.eleve_id}">
-                <td><strong>${esc(l.nom)}</strong> ${esc(l.prenom)}<div style="font-size:11px;color:#64748b;">${esc(l.matricule)}</div></td>
-                <td><input type="number" class="input vs-aj" style="width:74px;" min="0" value="${l.absences_justifiees_h}" /></td>
-                <td><input type="number" class="input vs-anj" style="width:74px;" min="0" value="${l.absences_non_justifiees_h}" /></td>
-                <td><input type="number" class="input vs-ret" style="width:70px;" min="0" value="${l.retards}" /></td>
-                <td>
-                  <select class="input vs-statut">
+                <td><strong>${esc(l.nom)}</strong> ${esc(l.prenom)}<div class="vs-student-matricule">${esc(l.matricule)}</div></td>
+                <td data-label="Abs. justifiées (h)"><input type="number" class="input vs-aj" style="width:74px;" min="0" value="${l.absences_justifiees_h}" aria-label="Absences justifiées — ${esc(l.nom)} ${esc(l.prenom)}" oninput="updateVsLivePreview(this)" /></td>
+                <td data-label="Abs. non justifiées (h)"><input type="number" class="input vs-anj" style="width:74px;" min="0" value="${l.absences_non_justifiees_h}" aria-label="Absences non justifiées — ${esc(l.nom)} ${esc(l.prenom)}" oninput="updateVsLivePreview(this)" /></td>
+                <td data-label="Retards"><input type="number" class="input vs-ret" style="width:70px;" min="0" value="${l.retards}" aria-label="Retards — ${esc(l.nom)} ${esc(l.prenom)}" oninput="updateVsLivePreview(this)" /></td>
+                <td data-label="Signalement conduite">
+                  <select class="input vs-statut" aria-label="Conduite — ${esc(l.nom)} ${esc(l.prenom)}" onchange="updateVsLivePreview(this)">
                     <option value="RAS" ${l.conduite_statut === "RAS" ? "selected" : ""}>Rien à signaler (Bonne)</option>
                     <option value="Passable" ${l.conduite_statut === "Passable" ? "selected" : ""}>Passable</option>
                     <option value="Médiocre (Avertissement)" ${l.conduite_statut.includes("Médiocre") ? "selected" : ""}>Médiocre (Avertissement)</option>
                     <option value="Mauvaise (Blâme)" ${l.conduite_statut.includes("Mauvaise") ? "selected" : ""}>Mauvaise (Blâme)</option>
                   </select>
                 </td>
-                <td><input type="text" class="input vs-sanc" value="${esc(l.sanctions)}" placeholder="Néant (aucun signalement)" /></td>
-                <td><span class="badge ${l.conduite_bulletin === 'Bonne' ? 'badge-green' : 'badge-amber'}">${esc(l.conduite_bulletin)}</span></td>
+                <td data-label="Motif / Sanction"><input type="text" class="input vs-sanc" value="${esc(l.sanctions)}" placeholder="Néant (aucun signalement)" aria-label="Motif ou sanction — ${esc(l.nom)} ${esc(l.prenom)}" oninput="updateVsLivePreview(this)" /></td>
+                <td data-label="Affichage bulletin"><span class="badge vs-bulletin ${l.conduite_bulletin === 'Bonne' ? 'badge-green' : 'badge-amber'}">${esc(l.conduite_bulletin)}</span></td>
               </tr>
             `).join("")}
           </tbody>
         </table>
       </div>
     `;
+    finishVieScolaireRender();
     return;
   }
 
@@ -498,55 +571,61 @@ window.renderVieScolaire = async function renderNebulaVieScolaire(view) {
 
   if (sub === "billets") {
     const billets = vpData.billets || [];
+    const ticketLabels = { BILLET_ENTREE: "Entrée en cours", CONVOCATION_PARENT: "Convocation parent", AUTORISATION_SORTIE: "Autorisation de sortie" };
     inner.innerHTML = `
-      <div class="rule-banner">
-        <strong>🎫 Billets d'Entrée en Cours, Autorisations de Sortie &amp; Convocations Parents (Format Éco-Papier A5 — 2 par feuille A4) :</strong>
-        Émettez en 1 clic un billet numéroté muni d'un QR code ou imprimez une planche économique de 2 billets par page A4.
-      </div>
+      <div class="vs-info-panel"><strong>🎫 Billets et convocations au format A5</strong><span>Chaque pièce est numérotée et munie d'un QR code. La planche économique imprime deux billets par feuille A4.</span></div>
+      <section class="ticket-form-panel">
+        <div class="ticket-form-grid">
+          <div class="form-group">
+            <label for="bil-classe">Classe</label>
+            <select id="bil-classe" class="input" onchange="STATE.selectedClasseId=Number(this.value);renderVieScolaire(document.getElementById('app-view'))">${STATE.classes.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.nom)}</option>`).join("")}</select>
+          </div>
+          <div class="form-group">
+            <label for="bil-eleve">Élève concerné *</label>
+            <select id="bil-eleve" class="input">${elevesClasse.map((e) => `<option value="${e.id}">${esc(e.nom)} ${esc(e.prenom)} (${esc(e.matricule)})</option>`).join("")}</select>
+          </div>
+          <div class="form-group">
+            <label for="bil-type">Nature de la pièce *</label>
+            <select id="bil-type" class="input">
+              <option value="BILLET_ENTREE">Billet d'entrée en salle de cours</option>
+              <option value="CONVOCATION_PARENT">Convocation officielle de Parent / Tuteur</option>
+              <option value="AUTORISATION_SORTIE">Autorisation exceptionnelle de sortie</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="bil-motif">Motif constaté *</label>
+            <input type="text" id="bil-motif" class="input" placeholder="Ex: Justification d'absence du 02/12, Retard matinal..." />
+          </div>
+          <div class="form-group">
+            <label for="bil-decision">Décision du Censorat / Date RDV Parent</label>
+            <input type="text" id="bil-decision" class="input" value="Autorisé(e) à regagner la salle de cours" />
+          </div>
+          <div class="ticket-actions">
+            <button type="button" class="btn btn-emerald" onclick="submitCreateBilletVieScolaire(${trim})">➕ Émettre &amp; Imprimer</button>
+            <button type="button" class="btn btn-outline" onclick="previewPlancheBilletsEcoPrint()">🖨️ Planche Éco (2/A4)</button>
+          </div>
+        </div>
+      </section>
 
-      <div class="form-grid" style="margin-bottom:14px;padding:12px;border-radius:10px;background:rgba(8,15,32,0.55);border:1px solid rgba(148,163,184,0.2);">
-        <div class="form-group">
-          <label>Classe</label>
-          <select class="input" onchange="STATE.selectedClasseId=Number(this.value);renderVieScolaire(document.getElementById('app-view'))">
-            ${STATE.classes.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.nom)}</option>`).join("")}
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Élève concerné *</label>
-          <select id="bil-eleve" class="input">
-            ${elevesClasse.map((e) => `<option value="${e.id}">${esc(e.nom)} ${esc(e.prenom)} (${esc(e.matricule)})</option>`).join("")}
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Nature de la pièce *</label>
-          <select id="bil-type" class="input">
-            <option value="BILLET_ENTREE">Billet d'entrée en salle de cours</option>
-            <option value="CONVOCATION_PARENT">Convocation officielle de Parent / Tuteur</option>
-            <option value="AUTORISATION_SORTIE">Autorisation exceptionnelle de sortie</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Motif constaté *</label>
-          <input type="text" id="bil-motif" class="input" placeholder="Ex: Justification d'absence du 02/12, Retard matinal..." />
-        </div>
-        <div class="form-group">
-          <label>Décision du Censorat / Date RDV Parent</label>
-          <input type="text" id="bil-decision" class="input" value="Autorisé(e) à regagner la salle de cours" />
-        </div>
-        <div style="display:flex;align-items:end;gap:8px;">
-          <button class="btn btn-emerald" onclick="submitCreateBilletVieScolaire(${trim})">➕ Émettre &amp; Imprimer</button>
-          <button class="btn btn-outline" onclick="previewPlancheBilletsEcoPrint()">🖨️ Planche Éco (2/A4)</button>
-        </div>
+      <div class="ticket-mobile-list">
+        ${billets.length ? billets.map((b, idx) => `
+          <article class="vs-mobile-card">
+            <div class="vs-mobile-card-top"><code>${esc(b.reference_billet)}</code><span class="badge badge-blue">${esc(ticketLabels[b.type_billet] || b.type_billet)}</span></div>
+            <div class="vs-mobile-person">${esc(b.nom)} ${esc(b.prenom)}</div>
+            <div class="vs-mobile-meta">${esc(b.date_evenement)} · ${esc(b.classe_nom)} · Parent : ${esc(b.parent_nom || "—")}</div>
+            <dl class="vs-mobile-details"><div><dt>Motif</dt><dd>${esc(b.motif)}</dd></div><div><dt>Décision</dt><dd>${esc(b.decision_censorat)}</dd></div></dl>
+            <button type="button" class="btn btn-primary vs-mobile-main-action" onclick="previewSingleBilletEcoPrint(${idx})">🖨️ Imprimer le billet A5</button>
+          </article>
+        `).join("") : `<div class="vs-empty-state"><span>🎫</span><strong>Aucun billet pour cette classe</strong><p>Les billets et convocations émis apparaîtront ici.</p></div>`}
       </div>
-
-      <div class="table-wrap">
+      <div class="table-wrap tickets-table-wrap">
         <table class="data-table">
           <thead><tr><th>N° Référence</th><th>Type</th><th>Élève</th><th>Motif &amp; Décision</th><th>Émis par</th><th>Action</th></tr></thead>
           <tbody>
             ${billets.length ? billets.map((b, idx) => `
               <tr>
                 <td><code>${esc(b.reference_billet)}</code><div style="font-size:11px;opacity:0.7;">${esc(b.date_evenement)}</div></td>
-                <td><span class="badge badge-blue">${esc(b.type_billet)}</span></td>
+                <td><span class="badge badge-blue">${esc(ticketLabels[b.type_billet] || b.type_billet)}</span></td>
                 <td><strong>${esc(b.nom)} ${esc(b.prenom)}</strong><div style="font-size:11px;">${esc(b.classe_nom)} · Parent: ${esc(b.parent_nom || "—")}</div></td>
                 <td><strong>${esc(b.motif)}</strong><div style="font-size:11.5px;opacity:0.8;">${esc(b.decision_censorat)}</div></td>
                 <td style="font-size:12px;">${esc(b.cree_par)}</td>
@@ -557,6 +636,7 @@ window.renderVieScolaire = async function renderNebulaVieScolaire(view) {
         </table>
       </div>
     `;
+    finishVieScolaireRender();
     return;
   }
 
@@ -565,53 +645,58 @@ window.renderVieScolaire = async function renderNebulaVieScolaire(view) {
   const campList = vpData.campagnes?.[campType] || [];
 
   inner.innerHTML = `
-    <div class="grid-equal" style="margin-bottom:16px;">
+    <div class="grid-equal parents-tools-grid" style="margin-bottom:16px;">
       <div class="card" style="margin-bottom:0;">
         <div class="card-header">
           <div>
-            <div class="card-title">📄 Relevés Périodiques de Notes Demi-Page (Éco-Papier)</div>
-            <div class="card-subtitle">Imprime 2 relevés synthétiques par feuille A4 avec coupon de signature parent</div>
+            <div class="card-title">📄 Relevés périodiques demi-page</div>
+            <div class="card-subtitle">Deux relevés synthétiques par feuille A4 avec coupon de signature parent</div>
           </div>
         </div>
         <div class="card-body">
           <div class="form-group" style="margin-bottom:12px;">
-            <label>Sélectionner la classe</label>
-            <select class="input" onchange="STATE.selectedClasseId=Number(this.value);renderVieScolaire(document.getElementById('app-view'))">
-              ${STATE.classes.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.nom)}</option>`).join("")}
-            </select>
+            <label for="parents-classe">Classe</label>
+            <select id="parents-classe" class="input" onchange="STATE.selectedClasseId=Number(this.value);renderVieScolaire(document.getElementById('app-view'))">${STATE.classes.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.nom)}</option>`).join("")}</select>
           </div>
-          <button class="btn btn-primary" onclick="previewRelevesDemiPagePrint()">
-            🖨️ Générer les Relevés Demi-Page (2 Élèves par Feuille A4)
-          </button>
+          <button type="button" class="btn btn-primary parents-print-btn" onclick="previewRelevesDemiPagePrint()">🖨️ Générer les relevés (2 élèves par A4)</button>
         </div>
       </div>
 
       <div class="card" style="margin-bottom:0;">
         <div class="card-header">
           <div>
-            <div class="card-title">📲 Export Hors-Ligne SMS &amp; WhatsApp (Parents / APE-AME)</div>
-            <div class="card-subtitle">Messages personnalisés prêts pour passerelle SMS locale ou WhatsApp</div>
+            <div class="card-title">📲 Export SMS &amp; WhatsApp</div>
+            <div class="card-subtitle">Messages personnalisés pour les parents et l'APE-AME, préparés hors-ligne</div>
           </div>
         </div>
         <div class="card-body">
           <div class="form-group" style="margin-bottom:10px;">
-            <label>Modèle de campagne à préparer</label>
-            <select class="input" onchange="window._vsCampType=this.value;renderVieScolaire(document.getElementById('app-view'))">
+            <label for="vs-camp-type">Modèle de campagne</label>
+            <select id="vs-camp-type" class="input" onchange="window._vsCampType=this.value;renderVieScolaire(document.getElementById('app-view'))">
               <option value="resultats_trimestre" ${campType === "resultats_trimestre" ? "selected" : ""}>📊 Résultats trimestriels personnalisés (${(vpData.campagnes?.resultats_trimestre || []).length})</option>
               <option value="assiduite_alertes" ${campType === "assiduite_alertes" ? "selected" : ""}>⚠️ Alertes absences / retards (${(vpData.campagnes?.assiduite_alertes || []).length})</option>
               <option value="convocation_ag_ape" ${campType === "convocation_ag_ape" ? "selected" : ""}>🤝 Invitation Rencontre APE / AME (${(vpData.campagnes?.convocation_ag_ape || []).length})</option>
               ${STATE.user?.role === "DIRECTEUR" ? `<option value="relances_scolarite" ${campType === "relances_scolarite" ? "selected" : ""}>💳 Relances courtoises scolarité / APE (${(vpData.campagnes?.relances_scolarite || []).length})</option>` : ""}
             </select>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-emerald" onclick="exportSmsCampaignCsv('${campType}')">📥 Exporter CSV (Passerelle SMS)</button>
-            <button class="btn btn-outline" onclick="copySmsCampaignClipboard('${campType}')">📋 Copier tous les messages</button>
+          <div class="parents-export-actions">
+            <button type="button" class="btn btn-emerald" onclick="exportSmsCampaignCsv('${campType}')">📥 Exporter le CSV SMS</button>
+            <button type="button" class="btn btn-outline" onclick="copySmsCampaignClipboard('${campType}')">📋 Copier les messages</button>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="table-wrap">
+    <div class="message-mobile-list">
+      ${campList.length ? campList.map((m) => `
+        <article class="vs-mobile-card message-card">
+          <div class="vs-mobile-card-top"><strong>${esc(m.eleve)}</strong><span class="badge badge-sky">${esc(m.classe_nom)}</span></div>
+          <div class="vs-mobile-meta">${esc(m.parent_nom)} · ${esc(m.telephone || "Non renseigné")}</div>
+          <p class="vs-message-text">${esc(m.message)}</p>
+        </article>
+      `).join("") : `<div class="vs-empty-state"><span>📲</span><strong>Aucun destinataire</strong><p>Aucun message ne correspond à ce filtre pour la classe sélectionnée.</p></div>`}
+    </div>
+    <div class="table-wrap messages-table-wrap">
       <table class="data-table">
         <thead><tr><th>Élève</th><th>Parent / Tuteur</th><th>Téléphone</th><th>Message personnalisé généré</th></tr></thead>
         <tbody>
@@ -627,6 +712,7 @@ window.renderVieScolaire = async function renderNebulaVieScolaire(view) {
       </table>
     </div>
   `;
+  finishVieScolaireRender();
 };
 
 window.submitCreateBilletVieScolaire = async function submitCreateBilletVieScolaire(trim) {

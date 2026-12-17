@@ -97,13 +97,88 @@ const NEBULA_PAGE_SHORT_LABELS = {
   parametres: "Administration",
 };
 
-function initNebulaSidebarState() {
-  if (localStorage.getItem("nebula_sidebar_collapsed") === "1") {
-    document.body.classList.add("sidebar-collapsed");
+const NEBULA_MOBILE_QUERY = "(max-width: 960px)";
+
+function isNebulaMobileLayout() {
+  return window.matchMedia(NEBULA_MOBILE_QUERY).matches;
+}
+
+function closeMobileTopActions() {
+  const actions = document.getElementById("topbar-actions");
+  const toggle = document.getElementById("top-actions-toggle");
+  actions?.classList.remove("mobile-actions-open");
+  toggle?.setAttribute("aria-expanded", "false");
+}
+
+function toggleMobileTopActions() {
+  const actions = document.getElementById("topbar-actions");
+  const toggle = document.getElementById("top-actions-toggle");
+  if (!actions || !toggle) return;
+  const open = actions.classList.toggle("mobile-actions-open");
+  toggle.setAttribute("aria-expanded", String(open));
+}
+
+function syncMobileNavigationState() {
+  const sidebar = document.getElementById("app-sidebar");
+  const menuButton = document.getElementById("mobile-menu-btn");
+  if (!sidebar) return;
+  const mobile = isNebulaMobileLayout();
+  if (!mobile) {
+    document.body.classList.remove("mobile-nav-open");
+    document.body.classList.toggle("sidebar-collapsed", localStorage.getItem("nebula_sidebar_collapsed") === "1");
+    sidebar.inert = false;
+    closeMobileTopActions();
+  } else {
+    document.body.classList.remove("sidebar-collapsed");
+    sidebar.inert = !document.body.classList.contains("mobile-nav-open");
   }
+  menuButton?.setAttribute("aria-expanded", String(mobile && document.body.classList.contains("mobile-nav-open")));
+  if (typeof centerActiveNotesTab === "function") requestAnimationFrame(centerActiveNotesTab);
+  if (typeof centerActiveCaisseTab === "function") requestAnimationFrame(centerActiveCaisseTab);
+  if (typeof centerActiveVsTab === "function") requestAnimationFrame(centerActiveVsTab);
+  if (typeof centerActiveTeachersTab === "function") requestAnimationFrame(centerActiveTeachersTab);
+  if (typeof centerActiveClassesTab === "function") requestAnimationFrame(centerActiveClassesTab);
+  if (typeof centerActiveDocumentsTab === "function") requestAnimationFrame(centerActiveDocumentsTab);
+  if (typeof centerActiveSettingsTab === "function") requestAnimationFrame(centerActiveSettingsTab);
+}
+
+function setMobileNavigation(open) {
+  const mobile = isNebulaMobileLayout();
+  const shouldOpen = mobile && Boolean(open);
+  document.body.classList.toggle("mobile-nav-open", shouldOpen);
+  const sidebar = document.getElementById("app-sidebar");
+  if (sidebar) sidebar.inert = mobile && !shouldOpen;
+  document.getElementById("mobile-menu-btn")?.setAttribute("aria-expanded", String(shouldOpen));
+  if (shouldOpen) closeMobileTopActions();
+}
+
+function toggleMobileNavigation() {
+  setMobileNavigation(!document.body.classList.contains("mobile-nav-open"));
+}
+
+function closeMobileNavigation() {
+  setMobileNavigation(false);
+}
+
+function initNebulaSidebarState() {
+  document.body.classList.toggle(
+    "sidebar-collapsed",
+    !isNebulaMobileLayout() && localStorage.getItem("nebula_sidebar_collapsed") === "1"
+  );
+  syncMobileNavigationState();
+  window.addEventListener("resize", syncMobileNavigationState);
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    closeMobileNavigation();
+    closeMobileTopActions();
+  });
 }
 
 function toggleSidebarCollapse() {
+  if (isNebulaMobileLayout()) {
+    closeMobileNavigation();
+    return;
+  }
   const collapsed = document.body.classList.toggle("sidebar-collapsed");
   localStorage.setItem("nebula_sidebar_collapsed", collapsed ? "1" : "0");
 }

@@ -461,6 +461,41 @@ async function ppDeleteLabel(id, cat) {
 // ==========================================================================
 // 4 & 5 & 6 & 7. ESPACE ENSEIGNANTS (5 onglets)
 // ==========================================================================
+function centerActiveTeachersTab() {
+  const tabs = document.querySelector(".teachers-tabs");
+  const active = tabs?.querySelector(".teachers-tab.active");
+  if (!tabs || !active || tabs.scrollWidth <= tabs.clientWidth) return;
+  tabs.scrollTo({
+    left: Math.max(0, active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2),
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  });
+}
+
+function handleTeachersTabKeydown(ev) {
+  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+  if (!keys.includes(ev.key)) return;
+  const tabs = [...ev.currentTarget.querySelectorAll(".teachers-tab")];
+  if (!tabs.length) return;
+  const current = Math.max(0, tabs.indexOf(document.activeElement));
+  let next = current;
+  if (ev.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
+  if (ev.key === "ArrowRight") next = (current + 1) % tabs.length;
+  if (ev.key === "Home") next = 0;
+  if (ev.key === "End") next = tabs.length - 1;
+  ev.preventDefault();
+  window._teachersFocusTabId = tabs[next].id;
+  tabs[next].click();
+}
+
+function finishTeachersRender() {
+  const focusTabId = window._teachersFocusTabId || "";
+  window._teachersFocusTabId = "";
+  requestAnimationFrame(() => {
+    centerActiveTeachersTab();
+    if (focusTabId) document.getElementById(focusTabId)?.focus({ preventScroll: true });
+  });
+}
+
 window.renderEnseignants = async function ppRenderEnseignants(view) {
   await bootstrapApp();
   const profsRes = await api("/api/enseignants");
@@ -468,17 +503,27 @@ window.renderEnseignants = async function ppRenderEnseignants(view) {
   if (!STATE.selectedProfId && STATE.enseignants.length) STATE.selectedProfId = STATE.enseignants[0].id;
   if (STATE.selectedProfId && !STATE.enseignants.some((p) => p.id === STATE.selectedProfId) && STATE.enseignants.length) STATE.selectedProfId = STATE.enseignants[0].id;
   const tab = STATE.profSubtab || "profs";
-  const st = (k, lbl) => `<div class="subtab ${tab === k ? "active" : ""}" onclick="STATE.profSubtab='${k}';renderEnseignants(document.getElementById('app-view'))">${lbl}</div>`;
+  const teacherTabs = [
+    ["profs", "👨‍🏫", `Identification (${STATE.enseignants.length})`, "Identification et mots de passe"],
+    ["repartition", "🏫", "Répartition", "Répartition et réaffectation des classes"],
+    ["edt", "🗓️", "Emplois du temps", "Emplois du temps des enseignants"],
+    ["suivi", "📋", "Suivi & Fiche B", "Suivi et notation annuelle"],
+    ["actes", "📜", "Actes", "Actes administratifs"],
+  ];
   view.innerHTML = `
-    <div class="card">
-      <div class="subtabs">
-        ${st("profs", `👨‍🏫 1. Identification &amp; Mots de passe (${STATE.enseignants.length})`)}
-        ${st("repartition", "🏫 2. Répartition / Réaffectation des classes")}
-        ${st("edt", "🗓️ 3. Emplois du temps")}
-        ${st("suivi", "📋 4. Suivi &amp; Notation annuelle (Fiche B)")}
-        ${st("actes", "📜 5. Actes administratifs")}
+    <div class="card teachers-workspace">
+      <div class="subtabs teachers-tabs" role="tablist" aria-label="Gestion des enseignants" onkeydown="handleTeachersTabKeydown(event)">
+        ${teacherTabs.map(([id, icon, label, fullLabel], idx) => `
+          <button type="button" class="subtab teachers-tab ${tab === id ? "active" : ""}"
+            id="teachers-tab-${id}" data-tab="${id}" role="tab" aria-selected="${tab === id}"
+            aria-controls="profs-inner-body" aria-label="${esc(fullLabel)}" tabindex="${tab === id ? "0" : "-1"}"
+            onclick="STATE.profSubtab='${id}';navigateTo('enseignants')">
+            <span class="teachers-tab-number">${String(idx + 1).padStart(2, "0")}</span>
+            <span class="teachers-tab-icon" aria-hidden="true">${icon}</span><span>${esc(label)}</span>
+          </button>
+        `).join("")}
       </div>
-      <div class="card-body" id="profs-inner-body">Chargement…</div>
+      <div class="card-body" id="profs-inner-body" role="tabpanel" aria-labelledby="teachers-tab-${esc(tab)}">Chargement…</div>
     </div>`;
   const inner = document.getElementById("profs-inner-body");
   if (tab === "profs") renderProfsIdentificationTab(inner);
@@ -486,6 +531,7 @@ window.renderEnseignants = async function ppRenderEnseignants(view) {
   else if (tab === "edt") await renderProfsEdtTab(inner);
   else if (tab === "suivi") await ppRenderSuiviTab(inner);
   else await ppRenderActesTab(inner);
+  finishTeachersRender();
 };
 
 async function ppAppendAffectHistory(container) {
@@ -609,7 +655,7 @@ function ppRange(label) {
 
 window.renderEdtTableHtml = function (creneaux, allowDelete = false) {
   const jours = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
-  if (!creneaux.length) return `<p style="color:#64748b;padding:18px;text-align:center;">Aucun créneau enregistré dans l'emploi du temps pour le moment.</p>`;
+  if (!creneaux.length) return `<div class="edt-empty-state"><span>🗓️</span><strong>Aucune séance planifiée</strong><p>Utilisez le formulaire ci-dessus pour ajouter le premier créneau de cet enseignant.</p></div>`;
   const slots = ppSlots();
   const courseIdx = slots.map((s, i) => (s.type === "pause" ? -1 : i)).filter((i) => i >= 0);
   const covered = {};
@@ -618,9 +664,9 @@ window.renderEdtTableHtml = function (creneaux, allowDelete = false) {
     <div class="edt-slot-pill" style="height:100%;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
         <strong style="color:#1d4ed8;font-size:11px;">🕒 ${esc(it.creneau)}</strong>
-        ${allowDelete ? `<button class="btn btn-sm" style="padding:1px 5px;color:#dc2626;background:transparent;" onclick="deleteEdtSlot(${it.id})" title="Supprimer">✕</button>` : ""}
+        ${allowDelete ? `<button class="btn btn-sm" style="padding:1px 5px;color:#dc2626;background:transparent;" onclick="deleteEdtSlot(${it.id})" title="Supprimer" aria-label="Supprimer la séance ${esc(it.classe_nom)} du ${esc(it.jour)}">✕</button>` : ""}
       </div>
-      <div style="font-weight:800;color:#0f2342;margin-top:2px;">🏫 ${esc(it.classe_nom)}</div>
+      <div class="edt-slot-class" style="font-weight:800;margin-top:2px;">🏫 ${esc(it.classe_nom)}</div>
       <div style="color:#047857;font-weight:600;">${esc(it.matiere_nom)}</div>
       ${it.salle ? `<div style="font-size:11px;color:#64748b;">📍 ${esc(it.salle)}</div>` : ""}
     </div>`;
@@ -657,7 +703,7 @@ window.renderEdtTableHtml = function (creneaux, allowDelete = false) {
   if (others.length) {
     rows += `<tr><th style="font-size:11px;">Autres horaires</th>${jours.map((j) => `<td>${others.filter((x) => x.jour === j).map(pill).join("") || "—"}</td>`).join("")}</tr>`;
   }
-  return `<div class="table-wrap"><table class="data-table edt-grid-table pp-edt-grid"><thead><tr><th>Horaire</th>${jours.map((j) => `<th>${j}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="edt-scroll-hint" aria-hidden="true">Faites glisser la grille pour voir tous les jours →</div><div class="table-wrap edt-schedule-wrap"><table class="data-table edt-grid-table pp-edt-grid"><thead><tr><th>Horaire</th>${jours.map((j) => `<th>${j}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
 };
 
 const _ppOrigBuildEdtOfficial = window.buildEmploiDuTempsOfficialHtml;
@@ -678,28 +724,32 @@ window.renderProfsEdtTab = async function (container) {
   const classesTenues = prof.classes_tenues || [];
   const slots = ppSlots();
   container.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
-      <div class="form-group" style="min-width:300px;">
-        <label>Choisir le professeur</label>
-        <select class="input" onchange="STATE.selectedProfId=Number(this.value);renderEnseignants(document.getElementById('app-view'))">
+    <div class="edt-header">
+      <div class="form-group">
+        <label for="edt-prof">Professeur</label>
+        <select id="edt-prof" class="input" onchange="STATE.selectedProfId=Number(this.value);renderEnseignants(document.getElementById('app-view'))">
           ${STATE.enseignants.map((p) => `<option value="${p.id}" ${p.id === pid ? "selected" : ""}>${esc(p.nom_complet)} (${p.nb_creneaux_edt || 0} séances)</option>`).join("")}
         </select>
       </div>
-      <button class="btn btn-emerald" onclick="printAdminEdtProf()">🖨️ Imprimer l'emploi du temps officiel</button>
+      <button type="button" class="btn btn-emerald" onclick="printAdminEdtProf()">🖨️ Imprimer l'emploi du temps</button>
     </div>
+    <div class="edt-meta"><span class="badge badge-sky">${creneaux.length} séance(s) planifiée(s)</span><span class="badge badge-slate">${classesTenues.length} affectation(s) disponible(s)</span></div>
     ${classesTenues.length ? `
-      <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end;margin-bottom:16px;">
-        <div class="form-group"><label>Jour</label><select id="edt-jour" class="input">${["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"].map((j) => `<option>${j}</option>`).join("")}</select></div>
-        <div class="form-group"><label>Créneau de début</label><select id="edt-creneau" class="input">
-          ${slots.map((s, i) => (s.type === "pause" ? `<option disabled>— ${esc(s.periode)} ${esc(s.debut)}–${esc(s.fin)} —</option>` : `<option value="${i}">${esc(s.debut)} – ${esc(s.fin)} (${esc(s.periode || "")})</option>`)).join("")}
-        </select></div>
-        <div class="form-group"><label>Durée</label><select id="edt-duree" class="input"><option value="1">1 créneau</option><option value="2">2 créneaux consécutifs</option><option value="3">3 créneaux consécutifs</option></select></div>
-        <div class="form-group"><label>Classe &amp; Matière tenue</label><select id="edt-cm" class="input">
-          ${classesTenues.map((ct) => `<option value="${ct.classe_id}_${ct.matiere_id}" data-salle="${esc(ct.salle || "")}">${esc(ct.classe_nom)} — ${esc(ct.matiere_nom)}</option>`).join("")}
-        </select></div>
-        <div class="form-group"><label>Salle</label><input type="text" id="edt-salle" class="input" value="${esc(classesTenues[0]?.salle || "")}" placeholder="Ex: Salle B4" /></div>
-        <button class="btn btn-primary" onclick="addEdtSlot(${prof.id})">+ Ajouter au planning</button>
-      </div>` : `<div class="rule-banner">Veuillez d'abord attribuer au moins une classe à <strong>${esc(prof.nom_complet)}</strong> dans l'onglet <em>2. Répartition</em>.</div>`}
+      <section class="edt-form-panel">
+        <div class="edt-form-title"><strong>Ajouter une séance</strong><span>Les chevauchements et les pauses sont contrôlés automatiquement.</span></div>
+        <div class="edt-form-grid">
+          <div class="form-group"><label for="edt-jour">Jour</label><select id="edt-jour" class="input">${["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"].map((j) => `<option>${j}</option>`).join("")}</select></div>
+          <div class="form-group"><label for="edt-creneau">Créneau de début</label><select id="edt-creneau" class="input">
+            ${slots.map((s, i) => (s.type === "pause" ? `<option disabled>— ${esc(s.periode)} ${esc(s.debut)}–${esc(s.fin)} —</option>` : `<option value="${i}">${esc(s.debut)} – ${esc(s.fin)} (${esc(s.periode || "")})</option>`)).join("")}
+          </select></div>
+          <div class="form-group"><label for="edt-duree">Durée</label><select id="edt-duree" class="input"><option value="1">1 créneau</option><option value="2">2 créneaux consécutifs</option><option value="3">3 créneaux consécutifs</option></select></div>
+          <div class="form-group"><label for="edt-cm">Classe &amp; matière</label><select id="edt-cm" class="input">
+            ${classesTenues.map((ct) => `<option value="${ct.classe_id}_${ct.matiere_id}" data-salle="${esc(ct.salle || "")}">${esc(ct.classe_nom)} — ${esc(ct.matiere_nom)}</option>`).join("")}
+          </select></div>
+          <div class="form-group"><label for="edt-salle">Salle</label><input type="text" id="edt-salle" class="input" value="${esc(classesTenues[0]?.salle || "")}" placeholder="Ex: Salle B4" /></div>
+          <button type="button" class="btn btn-primary edt-add-btn" onclick="addEdtSlot(${prof.id})">+ Ajouter au planning</button>
+        </div>
+      </section>` : `<div class="rule-banner">Veuillez d'abord attribuer au moins une classe à <strong>${esc(prof.nom_complet)}</strong> dans l'onglet <em>Répartition</em>.</div>`}
     ${renderEdtTableHtml(creneaux, true)}`;
   const selCm = document.getElementById("edt-cm");
   if (selCm) selCm.addEventListener("change", () => { document.getElementById("edt-salle").value = selCm.selectedOptions[0]?.dataset.salle || ""; });
@@ -732,16 +782,33 @@ async function ppRenderSuiviTab(container) {
   PP.suivi = r;
   const p = STATE.parametres || {};
   container.innerHTML = `
-    <div class="rule-banner"><strong>Suivi quotidien :</strong> absences (avec motif, justifiées ou non), retards et contrôles du cahier de textes.
-      Les taux alimentent automatiquement la <em>Fiche B</em> de notation annuelle (suggestions modifiables).<br>
-      <span style="font-size:11.5px;">${esc(r.methode)}</span></div>
-    <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:12px;">
-      <div class="form-group" style="margin:0;"><label>Date de rentrée</label><input type="date" id="pp-rentree" class="input" value="${esc(p.date_rentree || "")}" /></div>
-      <div class="form-group" style="margin:0;"><label>Semaines effectives (optionnel)</label><input type="number" id="pp-semaines" class="input" value="${esc(p.semaines_effectives || "")}" placeholder="auto : ${r.semaines_ecoulees}" style="width:150px;" /></div>
-      <button class="btn btn-sm btn-outline" onclick="ppSaveRentree()">💾 Mettre à jour</button>
-      <span style="font-size:12px;color:#64748b;">Année ${esc(r.annee_scolaire)} · ${r.semaines_ecoulees} semaine(s) écoulée(s)</span>
+    <div class="followup-intro"><strong>Suivi quotidien et Fiche B</strong><span>Absences, retards et cahier de textes alimentent les suggestions de notation annuelle, qui restent modifiables.</span><small>${esc(r.methode)}</small></div>
+    <div class="followup-controls">
+      <div class="form-group"><label for="pp-rentree">Date de rentrée</label><input type="date" id="pp-rentree" class="input" value="${esc(p.date_rentree || "")}" /></div>
+      <div class="form-group"><label for="pp-semaines">Semaines effectives (optionnel)</label><input type="number" id="pp-semaines" class="input" value="${esc(p.semaines_effectives || "")}" placeholder="auto : ${r.semaines_ecoulees}" style="width:150px;" /></div>
+      <button type="button" class="btn btn-sm btn-outline" onclick="ppSaveRentree()">💾 Mettre à jour</button>
+      <span class="followup-year">Année ${esc(r.annee_scolaire)} · ${r.semaines_ecoulees} semaine(s) écoulée(s)</span>
     </div>
-    <div class="table-wrap"><table class="data-table" style="font-size:12px;">
+    <div class="followup-mobile-list">
+      ${r.enseignants.map((e) => `
+        <article class="followup-mobile-card">
+          <div class="followup-mobile-top"><code>${esc(e.matricule)}</code><span class="badge badge-slate">${e.volume_hebdo} h / sem.</span></div>
+          <div class="followup-mobile-name">${esc(e.nom_complet)}</div>
+          <div class="followup-mobile-meta">${esc(e.specialite || "")} · ${ppNum(e.heures_dues)} h dues</div>
+          <dl class="followup-mobile-rates">
+            <div><dt>Assiduité</dt><dd>${ppFmtPct(e.taux_assiduite)}</dd></div>
+            <div><dt>Ponctualité</dt><dd>${ppFmtPct(e.taux_ponctualite)}</dd></div>
+            <div><dt>Cahier de textes</dt><dd>${ppFmtPct(e.taux_cahier_textes)}</dd></div>
+          </dl>
+          <div class="followup-mobile-events">${e.nb_absences} absence(s) · ${e.nb_retards} retard(s) · ${esc((e.derniers_motifs || []).join(" · ") || "Aucun motif récent")}</div>
+          <div class="followup-mobile-actions">
+            <button type="button" class="btn btn-sm btn-primary" onclick="ppSuiviEventModal(${e.enseignant_id})">➕ Saisir</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="ppSuiviHistory(${e.enseignant_id})">📋 Historique</button>
+            <button type="button" class="btn btn-sm btn-emerald" onclick="ppFicheBModal(${e.enseignant_id})">📄 Fiche B</button>
+          </div>
+        </article>`).join("")}
+    </div>
+    <div class="table-wrap followup-table-wrap"><table class="data-table" style="font-size:12px;">
       <thead><tr><th>Professeur</th><th>Vol. hebdo</th><th>Heures dues</th><th>Absences</th><th>Retards</th><th>Cahier de textes</th><th>Assiduité</th><th>Ponctualité</th><th>Derniers motifs</th><th>Actions</th></tr></thead>
       <tbody>${r.enseignants.map((e) => `
         <tr>

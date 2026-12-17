@@ -97,6 +97,10 @@ Chaque point du document a été comparé au logiciel. Les points déjà corrig�
 1. Extrayez l'archive sur un poste disposant de Python 3 (bibliothèque `openpyxl` déjà incluse dans `vendor/`).
 2. Double-cliquez sur **`1_CREER_RACCOURCI_SUR_LE_BUREAU.bat`** puis sur **`LANCER_BIOLAB_VISION.bat`**.
 
+> **Préparer un pack à jour :** consultez `DEPLOIEMENT_WINDOWS_HORS_LIGNE.md` et utilisez `PREPARER_PACK_WINDOWS.bat` ou `tools/preparer_pack_windows.py`. Le dépôt de travail ne contient pas le runtime Windows embarqué ; le script refuse de créer un pack autonome tant que ce runtime n’est pas fourni.
+>
+> **Guide utilisateur hors ligne :** ouvrez `GUIDE_UTILISATEUR_BIOLAB_VISION.html` dans un navigateur (version imprimable) ou `GUIDE_UTILISATEUR_BIOLAB_VISION.md` dans un éditeur de texte.
+
 ---
 
 ## 2. Premier lancement sécurisé (v7.4 Hardened) — AUCUN mot de passe par défaut
@@ -157,7 +161,7 @@ Chaque point du document a été comparé au logiciel. Les points déjà corrig�
 | `--no-browser` / `--no-window` (ou `NO_BROWSER=1`) | Mode serveur pur : n'ouvre aucune interface |
 
 ### Tests automatisés
-`python -m unittest discover -s tests -v` couvre 73 tests sur une base temporaire (la base réelle n'est jamais touchée) :
+`python -m unittest discover -s tests -v` couvre 87 tests sur une base temporaire (la base réelle n'est jamais touchée) :
 - la formule officielle et les bulletins ;
 - la clôture de caisse ;
 - la sécurité des `.biolab` ;

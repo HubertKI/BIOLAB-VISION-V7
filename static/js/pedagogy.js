@@ -52,7 +52,7 @@ async function renderPedagogicalControlTab(container, classeId, trimestre) {
       </div>
     </div>
 
-    <div class="grid-equal">
+    <div class="grid-equal control-grid">
       <!-- 1. Notes manquantes par matière -->
       <div class="card">
         <div class="card-header">

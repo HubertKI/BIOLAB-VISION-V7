@@ -20,6 +20,8 @@ const STATE = {
   espaceProfSubtab: "saisie", // 'saisie' | 'fiche' | 'edt'
   ficheMatiereId: 0,
   notesSubtab: "saisie",
+  classesSubtab: "classes",
+  documentsSubtab: "generate",
   caisseSubtab: "encaissement",
   paramSubtab: "timbre",
   printersInfo: { auto_detected: false, printers: [], selectedPrinter: "" },
@@ -154,6 +156,8 @@ function switchLoginTab(mode) {
   STATE.loginMode = mode;
   document.getElementById("tab-login-standard")?.classList.toggle("active", mode === "standard");
   document.getElementById("tab-login-prof")?.classList.toggle("active", mode === "code_prof");
+  document.getElementById("tab-login-standard")?.setAttribute("aria-selected", String(mode === "standard"));
+  document.getElementById("tab-login-prof")?.setAttribute("aria-selected", String(mode === "code_prof"));
   const pStd = document.getElementById("login-pane-standard");
   const pProf = document.getElementById("login-pane-prof");
   if (pStd) pStd.style.display = mode === "standard" ? "block" : "none";
@@ -745,6 +749,9 @@ function openListeVerificationClasse(classeId) {
 }
 
 function navigateTo(page) {
+  if (typeof closeMobileNavigation === "function") closeMobileNavigation();
+  if (typeof closeMobileTopActions === "function") closeMobileTopActions();
+  window.scrollTo({ top: 0, behavior: "auto" });
   const role = STATE.user?.role || "DIRECTEUR";
   const permitted = typeof getPermittedPagesForRole === "function"
     ? getPermittedPagesForRole(role)
@@ -784,7 +791,7 @@ function navigateTo(page) {
   document.getElementById("page-heading").textContent = h;
   document.getElementById("page-subheading").textContent = sub;
 
-  renderCurrentPage();
+  return renderCurrentPage();
 }
 
 async function renderCurrentPage() {
@@ -2128,15 +2135,31 @@ async function renderEnseignants(view) {
 
 function renderProfsIdentificationTab(container) {
   container.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
-      <div class="rule-banner" style="margin-bottom:0;flex:1;">
-        <strong>Identification, Matières (1 ou 2) &amp; Mot de passe personnel en son nom :</strong>
-        Chaque professeur identifié reçoit un mot de passe / code personnel attribué en son nom pour accéder exclusivement aux classes qu'il tient dans le <em>Volet Professeur</em>.
-      </div>
-      <button class="btn btn-primary" onclick="openNewProfModal()">+ Identifier un nouveau professeur</button>
+    <div class="teachers-header">
+      <div class="teachers-header-copy"><h3>Identification des enseignants</h3><p>Chaque professeur accède uniquement à ses classes et matières attribuées avec son code personnel.</p></div>
+      <button type="button" class="btn btn-primary" onclick="openNewProfModal()">+ Nouveau professeur</button>
     </div>
-
-    <div class="table-wrap">
+    <div class="teacher-mobile-list">
+      ${STATE.enseignants.map((p) => {
+        const mats = [p.matiere_1_nom, p.matiere_2_nom].filter(Boolean);
+        const sallesTxt = (p.classes_tenues || []).map((c) => `${c.classe_nom} (${c.matiere_code})`).join(", ") || "Aucune salle attribuée";
+        return `
+          <article class="teacher-mobile-card">
+            <div class="teacher-mobile-card-top"><code>${esc(p.matricule)}</code><span class="badge ${p.statut.includes('Vacataire') ? 'badge-amber' : 'badge-slate'}">${esc(p.statut)}</span></div>
+            <div class="teacher-mobile-name">${esc(p.nom_complet)}</div>
+            <div class="teacher-mobile-meta">${esc(p.telephone || "Téléphone non renseigné")} · ${esc(p.compte_identifiant || p.nom_utilisateur || p.nom_complet)}</div>
+            <div class="teacher-mobile-badges">${mats.length ? mats.map((m) => `<span class="badge badge-blue">${esc(m)}</span>`).join("") : esc(p.specialite || "—")}</div>
+            <div class="teacher-mobile-classes"><span>Classes tenues</span>${esc(sallesTxt)}</div>
+            <div class="teacher-mobile-actions">
+              <button type="button" class="btn btn-sm btn-emerald" onclick="openSetProfPasswordModal(${p.id})">🔑 Mot de passe</button>
+              <button type="button" class="btn btn-sm btn-primary" onclick="STATE.selectedProfId=${p.id};STATE.profSubtab='repartition';renderEnseignants(document.getElementById('app-view'))">🏫 Classes</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="STATE.selectedProfId=${p.id};STATE.profSubtab='edt';renderEnseignants(document.getElementById('app-view'))">🗓️ EDT (${p.nb_creneaux_edt || 0})</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="openEditProfModal(${p.id})">✏️ Modifier</button>
+            </div>
+          </article>`;
+      }).join("")}
+    </div>
+    <div class="table-wrap teachers-table-wrap">
       <table class="data-table">
         <thead>
           <tr>
@@ -2264,34 +2287,32 @@ function renderProfsRepartitionTab(container) {
   const heldSet = new Set((prof.classes_tenues || []).map((x) => `${x.classe_id}_${x.matiere_id}`));
   const vhMap = {};
   (prof.classes_tenues || []).forEach((x) => { vhMap[`${x.classe_id}_${x.matiere_id}`] = x.volume_horaire; });
+  const totalVh = (prof.classes_tenues || []).reduce((sum, x) => sum + Number(x.volume_horaire || 0), 0);
 
   container.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
-      <div class="form-group" style="min-width:300px;">
-        <label>Choisir le professeur à configurer</label>
-        <select class="input" onchange="STATE.selectedProfId=Number(this.value);renderEnseignants(document.getElementById('app-view'))">
+    <div class="assignment-header">
+      <div class="form-group">
+        <label for="rep-prof">Professeur à configurer</label>
+        <select id="rep-prof" class="input" onchange="STATE.selectedProfId=Number(this.value);renderEnseignants(document.getElementById('app-view'))">
           ${STATE.enseignants.map((p) => `<option value="${p.id}" ${p.id === pid ? "selected" : ""}>${esc(p.nom_complet)} — ${esc([p.matiere_1_nom, p.matiere_2_nom].filter(Boolean).join(" & ") || p.specialite)}</option>`).join("")}
         </select>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-outline" onclick="openEditProfModal(${prof.id})">✏️ Modifier ses matières (1 ou 2)</button>
-        <button class="btn btn-emerald" onclick="saveRepartitionProf(${prof.id})">💾 Enregistrer la répartition de ${esc(prof.nom_complet)}</button>
+      <div class="assignment-actions">
+        <button type="button" class="btn btn-outline" onclick="openEditProfModal(${prof.id})">✏️ Modifier les matières</button>
+        <button type="button" class="btn btn-emerald" onclick="saveRepartitionProf(${prof.id})">💾 Enregistrer la répartition</button>
       </div>
     </div>
+    <div class="assignment-meta"><span class="badge badge-sky">${heldSet.size} affectation(s)</span><span class="badge badge-slate">${totalVh} h / semaine</span></div>
+    <div class="assignment-info">Cochez les classes tenues par <strong>${esc(prof.nom_complet)}</strong> pour chacune de ses matières (<strong>${esc(profMats.map((m) => m.nom).join(" & "))}</strong>). Le professeur ne verra que les salles cochées ici.</div>
 
-    <div class="rule-banner">
-      Cochez les classes tenues par <strong>${esc(prof.nom_complet)}</strong> pour chacune de ses matières
-      (<strong>${esc(profMats.map((m) => m.nom).join(" & "))}</strong>). Dès sa connexion, il ne verra <strong>que</strong> les salles cochées ici !
-    </div>
-
-    <div class="grid-2">
+    <div class="grid-2 assignment-grid ${profMats.length === 1 ? "single" : ""}">
       ${profMats.map((mat) => `
-        <div class="card" style="margin-bottom:0;">
+        <div class="card assignment-card" style="margin-bottom:0;">
           <div class="card-header">
-            <div class="card-title">📘 Discipline : ${esc(mat.nom)} (${esc(mat.code)})</div>
+            <div class="card-title">📘 ${esc(mat.nom)} <span class="badge badge-slate">${esc(mat.code)}</span></div>
           </div>
           <div class="table-wrap">
-            <table class="data-table">
+            <table class="data-table rep-table">
               <thead><tr><th>Tenue ?</th><th>Classe</th><th>Salle</th><th>Volume horaire (h/sem)</th></tr></thead>
               <tbody>
                 ${STATE.classes.map((c) => {
@@ -2299,11 +2320,11 @@ function renderProfsRepartitionTab(container) {
                   const checked = heldSet.has(key);
                   const vh = vhMap[key] || 3;
                   return `
-                    <tr style="${checked ? 'background:#ecfdf5;' : ''}">
-                      <td><input type="checkbox" class="rep-chk" data-cid="${c.id}" data-mid="${mat.id}" ${checked ? "checked" : ""} /></td>
-                      <td><strong>${esc(c.nom)}</strong> <span style="font-size:11px;color:#64748b;">(${esc(c.serie)})</span></td>
-                      <td>${esc(c.salle || "—")}</td>
-                      <td><input type="number" class="input rep-vh" id="vh-${key}" value="${vh}" min="1" max="12" style="width:76px;padding:4px 7px;" /></td>
+                    <tr class="${checked ? "is-held" : ""}">
+                      <td data-label="Classe tenue"><input type="checkbox" class="rep-chk" data-cid="${c.id}" data-mid="${mat.id}" ${checked ? "checked" : ""} aria-label="${esc(c.nom)} — ${esc(mat.nom)}" /></td>
+                      <td data-label="Classe"><strong>${esc(c.nom)}</strong> <span class="rep-class-serie">(${esc(c.serie)})</span></td>
+                      <td data-label="Salle">${esc(c.salle || "—")}</td>
+                      <td data-label="Heures / semaine"><input type="number" class="input rep-vh" id="vh-${key}" value="${vh}" min="1" max="12" style="width:76px;padding:4px 7px;" aria-label="Volume horaire ${esc(c.nom)} — ${esc(mat.nom)}" /></td>
                     </tr>
                   `;
                 }).join("")}
@@ -2627,6 +2648,32 @@ async function renderListesPage(view) {
 // ==========================================================================
 // 5B. MODULE PHARE : NOTES, VÉRIFICATION & BULLETINS OFFICIELS (CEG DE DIABO)
 // ==========================================================================
+function centerActiveNotesTab() {
+  const tabs = document.querySelector(".notes-tabs");
+  const active = tabs?.querySelector(".notes-tab.active");
+  if (!tabs || !active || tabs.scrollWidth <= tabs.clientWidth) return;
+  tabs.scrollTo({
+    left: Math.max(0, active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2),
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  });
+}
+
+function handleNotesTabKeydown(ev) {
+  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+  if (!keys.includes(ev.key)) return;
+  const tabs = [...ev.currentTarget.querySelectorAll(".notes-tab")];
+  if (!tabs.length) return;
+  const current = Math.max(0, tabs.indexOf(document.activeElement));
+  let next = current;
+  if (ev.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
+  if (ev.key === "ArrowRight") next = (current + 1) % tabs.length;
+  if (ev.key === "Home") next = 0;
+  if (ev.key === "End") next = tabs.length - 1;
+  ev.preventDefault();
+  window._notesFocusTabId = tabs[next].id;
+  tabs[next].click();
+}
+
 async function renderNotes(view) {
   const trim = getActiveTrimestre();
   const cid = Number(STATE.selectedClasseId || STATE.classes[0]?.id);
@@ -2639,32 +2686,31 @@ async function renderNotes(view) {
     STATE.selectedMatiereId = mathM ? mathM.matiere_id : 0;
   }
 
+  const notesTabs = [
+    ["saisie", "📝", "Saisie", "Saisie des notes"],
+    ["liste_verif", "📋", "Vérification", "Liste de classe et fiche de vérification"],
+    ["bulletins", "🎓", "Bulletins", "Bulletins de notes officiels"],
+    ["controle", "🛡️", "Contrôle", "Assistant de contrôle pédagogique"],
+    ["statistiques", "📊", "Statistiques", "Statistiques par matière et par classe"],
+    ["conseil_palmares", "🏅", "Palmarès", "Conseil, tableau d'honneur et palmarès"],
+    ["examens", "🧭", "Examens", "Examens BEPC, BAC et orientation"],
+  ];
+
   view.innerHTML = `
-    <div class="card">
-      <div class="subtabs">
-        <div class="subtab ${STATE.notesSubtab === 'saisie' ? 'active' : ''}" onclick="STATE.notesSubtab='saisie';renderNotes(document.getElementById('app-view'))">
-          📝 1. Saisie des Notes (Calcul en arrière-plan)
-        </div>
-        <div class="subtab ${STATE.notesSubtab === 'liste_verif' ? 'active' : ''}" onclick="STATE.notesSubtab='liste_verif';renderNotes(document.getElementById('app-view'))">
-          📋 2. Liste de Classe & Fiche de Notes (Vérification en classe)
-        </div>
-        <div class="subtab ${STATE.notesSubtab === 'bulletins' ? 'active' : ''}" onclick="STATE.notesSubtab='bulletins';renderNotes(document.getElementById('app-view'))">
-          🎓 3. Bulletins de Notes Officiels & Conseil de Classe
-        </div>
-        <div class="subtab ${STATE.notesSubtab === 'controle' ? 'active' : ''}" onclick="STATE.notesSubtab='controle';renderNotes(document.getElementById('app-view'))">
-          🛡️ 4. Assistant Contrôle Pédagogique
-        </div>
-        <div class="subtab ${STATE.notesSubtab === 'statistiques' ? 'active' : ''}" onclick="STATE.notesSubtab='statistiques';renderNotes(document.getElementById('app-view'))">
-          📊 5. Statistiques par Matière &amp; Classe
-        </div>
-        <div class="subtab ${STATE.notesSubtab === 'conseil_palmares' ? 'active' : ''}" onclick="STATE.notesSubtab='conseil_palmares';renderNotes(document.getElementById('app-view'))">
-          🏅 6. Conseil, Tableau d'Honneur &amp; Palmarès
-        </div>
-        <div class="subtab ${STATE.notesSubtab === 'examens' ? 'active' : ''}" onclick="STATE.notesSubtab='examens';renderNotes(document.getElementById('app-view'))">
-          🎓 7. Examens BEPC / BAC &amp; Orientation
-        </div>
+    <div class="card notes-workspace">
+      <div class="subtabs notes-tabs" role="tablist" aria-label="Notes et bulletins" onkeydown="handleNotesTabKeydown(event)">
+        ${notesTabs.map(([id, icon, label, fullLabel], idx) => `
+          <button type="button" class="subtab notes-tab ${STATE.notesSubtab === id ? "active" : ""}"
+            id="notes-tab-${id}" data-tab="${id}" role="tab" aria-selected="${STATE.notesSubtab === id}"
+            aria-controls="notes-inner-body" aria-label="${esc(fullLabel)}" tabindex="${STATE.notesSubtab === id ? "0" : "-1"}"
+            onclick="STATE.notesSubtab='${id}';renderNotes(document.getElementById('app-view'))">
+            <span class="notes-tab-number">${String(idx + 1).padStart(2, "0")}</span>
+            <span class="notes-tab-icon" aria-hidden="true">${icon}</span>
+            <span>${esc(label)}</span>
+          </button>
+        `).join("")}
       </div>
-      <div class="card-body" id="notes-inner-body">Chargement…</div>
+      <div class="card-body" id="notes-inner-body" role="tabpanel" aria-labelledby="notes-tab-${esc(STATE.notesSubtab)}">Chargement…</div>
     </div>
   `;
 
@@ -2684,6 +2730,13 @@ async function renderNotes(view) {
   } else {
     await renderBulletinsClasseTab(inner, cid, trim);
   }
+
+  const focusTabId = window._notesFocusTabId || "";
+  window._notesFocusTabId = "";
+  requestAnimationFrame(() => {
+    centerActiveNotesTab();
+    if (focusTabId) document.getElementById(focusTabId)?.focus({ preventScroll: true });
+  });
 }
 
 async function renderNotesSaisieTab(container, cid, matieresClasse, trim) {
@@ -2703,48 +2756,73 @@ async function renderNotesSaisieTab(container, cid, matieresClasse, trim) {
         ${STATE.user?.role === "DIRECTEUR" ? `<button class="btn btn-sm btn-outline" onclick="toggleTrimestreVerrou(${cid}, ${trim}, false)">🔓 Déverrouiller (Directeur)</button>` : ""}
       </div>
     ` : ""}
-    <div class="rule-banner">
-      <strong>Calcul automatique en arrière-plan (CEG de Diabo) :</strong>
-      Moyenne /20 = <strong>(Moyenne des Devoirs + Compo) / 2</strong> · Sans compo = <strong>Moyenne des Devoirs</strong> ·
-      1 seul devoir = <strong>Moyenne des Devoirs</strong> ·
-      <strong><code>AJ</code></strong> = absence justifiée <em>(ignorée)</em> · <strong><code>ANJ</code></strong> = absence non justifiée <em>(00/20 maintenu au diviseur)</em>.
-      Sur le bulletin imprimé, seules <strong>Disciplines, Moyenne /20, Coef., Note pondérée, Appréciation, Professeur et Signature</strong> apparaissent.
+    <section class="notes-formula-panel" aria-label="Règles de calcul des moyennes">
+      <div class="notes-formula-head">
+        <div>
+          <span class="notes-formula-icon" aria-hidden="true">⚡</span>
+          <div>
+            <strong>Calcul automatique CEG de Diabo</strong>
+            <span>Les résultats sont actualisés à chaque saisie.</span>
+          </div>
+        </div>
+        <span class="badge badge-green">Temps réel</span>
+      </div>
+      <div class="notes-formula-main">
+        <span>Moyenne /20</span><strong>=</strong><span>(Moyenne des devoirs + Composition)</span><strong>÷ 2</strong>
+      </div>
+      <div class="notes-rule-chips">
+        <span>Sans composition : moyenne des devoirs</span>
+        <span><code>AJ</code> : absence ignorée</span>
+        <span><code>ANJ</code> : 0/20 retenu</span>
+      </div>
+      <details class="notes-help">
+        <summary>Afficher les autres règles et le contenu du bulletin</summary>
+          <p>1 seul devoir = <strong>Moyenne des devoirs</strong>. L'absence non justifiée <strong><code>ANJ</code></strong> maintient <strong>00/20 au diviseur</strong>.</p>
+          <p>Sur le bulletin imprimé, seules <strong>Disciplines, Moyenne /20, Coef., Note pondérée, Appréciation, Professeur et Signature</strong> apparaissent.</p>
+      </details>
+    </section>
+
+    <div class="notes-entry-toolbar">
+      <div class="notes-entry-fields">
+        <div class="form-group">
+          <label for="notes-classe-select">Classe</label>
+          <select id="notes-classe-select" class="input" onchange="STATE.selectedClasseId=Number(this.value);renderNotes(document.getElementById('app-view'))">
+            ${STATE.classes.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.nom)} (${c.nb_eleves} élèves)</option>`).join("")}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="notes-matiere-select">Matière (Coef. ${g.coefficient})</label>
+          <select id="notes-matiere-select" class="input" onchange="STATE.selectedMatiereId=Number(this.value);renderNotes(document.getElementById('app-view'))">
+            ${matieresClasse.map((m) => `<option value="${m.matiere_id}" ${m.matiere_id === mid ? "selected" : ""}>${esc(m.matiere_nom)} (Coef. ${m.coefficient})</option>`).join("")}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="cfg-nb-dev">Devoirs ce trimestre</label>
+          <select id="cfg-nb-dev" class="input" ${isLocked ? "disabled" : ""} onchange="refreshLiveNotesGrid(${g.coefficient})">
+            <option value="1" ${cfg.nb_devoirs === 1 ? "selected" : ""}>1 seul devoir</option>
+            <option value="2" ${cfg.nb_devoirs === 2 ? "selected" : ""}>2 devoirs</option>
+            <option value="3" ${cfg.nb_devoirs === 3 ? "selected" : ""}>3 devoirs</option>
+          </select>
+        </div>
+        <div class="form-group notes-compo-toggle">
+          <label for="cfg-has-compo">
+            <input type="checkbox" id="cfg-has-compo" ${isLocked ? "disabled" : ""} ${cfg.has_compo ? "checked" : ""} onchange="refreshLiveNotesGrid(${g.coefficient})" />
+            <strong>Composition organisée</strong>
+          </label>
+        </div>
+      </div>
+      <div class="notes-entry-actions">
+        ${isLocked ? "" : `<button type="button" class="btn btn-primary" onclick="saveNotesGrille(${cid}, ${mid}, ${trim})">💾 Enregistrer</button>`}
+        <button type="button" class="btn btn-outline" onclick="STATE.ficheMatiereId=${mid};STATE.notesSubtab='liste_verif';renderNotes(document.getElementById('app-view'))">🖨️ Vérification</button>
+      </div>
     </div>
 
-    <div class="form-grid" style="margin-bottom:14px;align-items:end;">
-      <div class="form-group">
-        <label>Classe</label>
-        <select class="input" onchange="STATE.selectedClasseId=Number(this.value);renderNotes(document.getElementById('app-view'))">
-          ${STATE.classes.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.nom)} (${c.nb_eleves} élèves)</option>`).join("")}
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Matière (Coef. ${g.coefficient})</label>
-        <select class="input" onchange="STATE.selectedMatiereId=Number(this.value);renderNotes(document.getElementById('app-view'))">
-          ${matieresClasse.map((m) => `<option value="${m.matiere_id}" ${m.matiere_id === mid ? "selected" : ""}>${esc(m.matiere_nom)} (Coef. ${m.coefficient})</option>`).join("")}
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Nombre de devoirs ce trimestre</label>
-        <select id="cfg-nb-dev" class="input" ${isLocked ? "disabled" : ""} onchange="refreshLiveNotesGrid(${g.coefficient})">
-          <option value="1" ${cfg.nb_devoirs === 1 ? "selected" : ""}>1 seul devoir</option>
-          <option value="2" ${cfg.nb_devoirs === 2 ? "selected" : ""}>2 devoirs</option>
-          <option value="3" ${cfg.nb_devoirs === 3 ? "selected" : ""}>3 devoirs</option>
-        </select>
-      </div>
-      <div class="form-group" style="justify-content:center;">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 0;">
-          <input type="checkbox" id="cfg-has-compo" ${isLocked ? "disabled" : ""} ${cfg.has_compo ? "checked" : ""} onchange="refreshLiveNotesGrid(${g.coefficient})" />
-          <strong>Composition organisée ce trimestre</strong>
-        </label>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        ${isLocked ? "" : `<button class="btn btn-primary" onclick="saveNotesGrille(${cid}, ${mid}, ${trim})">💾 Enregistrer les notes</button>`}
-        <button class="btn btn-outline" onclick="STATE.ficheMatiereId=${mid};STATE.notesSubtab='liste_verif';renderNotes(document.getElementById('app-view'))">🖨️ Fiche de vérification</button>
-      </div>
+    <div class="notes-grid-heading">
+      <div><strong>Grille de saisie</strong><span>${g.lignes.length} élève(s) · Trimestre ${trim}</span></div>
+      <span class="badge badge-sky">Coefficient ${g.coefficient}</span>
     </div>
-
-    <div class="table-wrap">
+    <div class="table-scroll-hint" aria-hidden="true">Faites glisser le tableau pour voir toutes les colonnes →</div>
+    <div class="table-wrap notes-entry-table-wrap">
       <table class="data-table" id="grille-notes-table">
         <thead>
           <tr>
@@ -2764,11 +2842,11 @@ async function renderNotesSaisieTab(container, cid, matieresClasse, trim) {
           ${g.lignes.map((ln, idx) => `
             <tr data-eleve-id="${ln.eleve_id}">
               <td><strong>${esc(ln.nom)}</strong> ${esc(ln.prenom)}<div style="font-size:11px;color:#64748b;">Né(e) le ${esc(fmtDateNaissance(ln.date_naissance || ln.date_naissance_fr))} · ${esc(ln.sexe)}</div></td>
-              <td class="col-d1"><input type="text" class="note-input inp-d1" ${isLocked ? "disabled" : ""} data-row="${idx}" data-col="0" value="${esc(ln.devoir1)}" placeholder="0-20/AJ/ANJ" oninput="refreshLiveNotesGrid(${g.coefficient})" /></td>
-              <td class="col-d2"><input type="text" class="note-input inp-d2" ${isLocked ? "disabled" : ""} data-row="${idx}" data-col="1" value="${esc(ln.devoir2)}" placeholder="0-20/AJ/ANJ" oninput="refreshLiveNotesGrid(${g.coefficient})" /></td>
-              <td class="col-d3"><input type="text" class="note-input inp-d3" ${isLocked ? "disabled" : ""} data-row="${idx}" data-col="2" value="${esc(ln.devoir3)}" placeholder="0-20/AJ/ANJ" oninput="refreshLiveNotesGrid(${g.coefficient})" /></td>
-              <td class="col-compo"><input type="text" class="note-input inp-compo" ${isLocked ? "disabled" : ""} data-row="${idx}" data-col="3" value="${esc(ln.composition)}" placeholder="0-20/AJ/ANJ" oninput="refreshLiveNotesGrid(${g.coefficient})" /></td>
-              <td><input type="checkbox" class="inp-disp" ${isLocked ? "disabled" : ""} ${ln.dispense ? "checked" : ""} onchange="refreshLiveNotesGrid(${g.coefficient})" title="Dispensé(e)" /></td>
+              <td class="col-d1"><input type="text" class="note-input inp-d1" ${isLocked ? "disabled" : ""} data-row="${idx}" data-col="0" value="${esc(ln.devoir1)}" placeholder="0-20/AJ/ANJ" aria-label="Note 1 — ${esc(ln.nom)} ${esc(ln.prenom)}" oninput="refreshLiveNotesGrid(${g.coefficient})" /></td>
+              <td class="col-d2"><input type="text" class="note-input inp-d2" ${isLocked ? "disabled" : ""} data-row="${idx}" data-col="1" value="${esc(ln.devoir2)}" placeholder="0-20/AJ/ANJ" aria-label="Note 2 — ${esc(ln.nom)} ${esc(ln.prenom)}" oninput="refreshLiveNotesGrid(${g.coefficient})" /></td>
+              <td class="col-d3"><input type="text" class="note-input inp-d3" ${isLocked ? "disabled" : ""} data-row="${idx}" data-col="2" value="${esc(ln.devoir3)}" placeholder="0-20/AJ/ANJ" aria-label="Note 3 — ${esc(ln.nom)} ${esc(ln.prenom)}" oninput="refreshLiveNotesGrid(${g.coefficient})" /></td>
+              <td class="col-compo"><input type="text" class="note-input inp-compo" ${isLocked ? "disabled" : ""} data-row="${idx}" data-col="3" value="${esc(ln.composition)}" placeholder="0-20/AJ/ANJ" aria-label="Composition — ${esc(ln.nom)} ${esc(ln.prenom)}" oninput="refreshLiveNotesGrid(${g.coefficient})" /></td>
+              <td><input type="checkbox" class="inp-disp" ${isLocked ? "disabled" : ""} ${ln.dispense ? "checked" : ""} onchange="refreshLiveNotesGrid(${g.coefficient})" title="Dispensé(e)" aria-label="Dispensé — ${esc(ln.nom)} ${esc(ln.prenom)}" /></td>
               <td><span class="badge badge-blue cell-moy-trim" style="font-size:13px;">—</span></td>
               <td><strong class="cell-points">—</strong></td>
               <td class="cell-appr" style="font-weight:600;">—</td>
@@ -3028,34 +3106,58 @@ async function renderBulletinsClasseTab(container, cid, trim) {
   const st = data.stats_classe;
 
   container.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <label style="font-weight:700;">Classe :</label>
-        <select class="input" onchange="STATE.selectedClasseId=Number(this.value);renderNotes(document.getElementById('app-view'))">
-          ${STATE.classes.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.nom)} — ${esc(c.serie)}</option>`).join("")}
-        </select>
-        <span class="badge badge-blue">${trim === 1 ? "1er Trimestre" : trim + "e Trimestre"}</span>
-        <span class="badge ${data.trimestre_verrouille ? 'badge-red' : 'badge-green'}">${data.trimestre_verrouille ? "🔒 Trimestre clôturé" : "🔓 Saisie ouverte"}</span>
-        <span class="badge badge-slate">Moy. annuelle par défaut : (T1 + T2 + T3) / 3</span>
+    <div class="bulletins-toolbar">
+      <div class="bulletins-context">
+        <div class="form-group">
+          <label for="bulletins-classe-select">Classe</label>
+          <select id="bulletins-classe-select" class="input" onchange="STATE.selectedClasseId=Number(this.value);renderNotes(document.getElementById('app-view'))">
+            ${STATE.classes.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.nom)} — ${esc(c.serie)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="bulletins-badges">
+          <span class="badge badge-blue">${trim === 1 ? "1er Trimestre" : trim + "e Trimestre"}</span>
+          <span class="badge ${data.trimestre_verrouille ? 'badge-red' : 'badge-green'}">${data.trimestre_verrouille ? "🔒 Trimestre clôturé" : "🔓 Saisie ouverte"}</span>
+          <span class="badge badge-slate">Moyenne annuelle : (T1 + T2 + T3) / 3</span>
+        </div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <div class="bulletins-actions">
         ${STATE.user?.role === "DIRECTEUR" ? (
           data.trimestre_verrouille
-            ? `<button class="btn btn-outline" onclick="toggleTrimestreVerrou(${cid}, ${trim}, false)">🔓 Déverrouiller la classe</button>`
-            : `<button class="btn btn-danger-soft" onclick="toggleTrimestreVerrou(${cid}, ${trim}, true)">🔒 Clôturer ce trimestre</button>`
+            ? `<button type="button" class="btn btn-outline" onclick="toggleTrimestreVerrou(${cid}, ${trim}, false)">🔓 Déverrouiller la classe</button>`
+            : `<button type="button" class="btn btn-danger-soft" onclick="toggleTrimestreVerrou(${cid}, ${trim}, true)">🔒 Clôturer ce trimestre</button>`
         ) : ""}
-        <button class="btn btn-outline" onclick="previewPVConseilClasse()">📋 Procès-Verbal du Conseil</button>
-        <button class="btn btn-emerald" onclick="previewBulletinsClasse(null)">🖨️ Aperçu / Imprimer TOUS les Bulletins (${data.bulletins.length})</button>
+        <button type="button" class="btn btn-outline" onclick="previewPVConseilClasse()">📋 Procès-Verbal du Conseil</button>
+        <button type="button" class="btn btn-emerald" onclick="previewBulletinsClasse(null)">🖨️ Imprimer les ${data.bulletins.length} bulletins</button>
       </div>
     </div>
 
-    <div class="kpi-grid" style="margin-bottom:16px;">
+    <div class="kpi-grid bulletins-kpis" style="margin-bottom:16px;">
       <div class="kpi-card"><div><div class="kpi-label">Moyenne générale de la classe</div><div class="kpi-value">${fmtNote(st.moyenne_classe)} / 20</div></div></div>
       <div class="kpi-card"><div><div class="kpi-label">Plus forte / Plus faible moyenne</div><div class="kpi-value">${fmtNote(st.moyenne_max)} · ${fmtNote(st.moyenne_min)}</div></div></div>
       <div class="kpi-card"><div><div class="kpi-label">Élèves ayant ≥ 10/20</div><div class="kpi-value" style="color:#059669;">${st.nb_moyenne_10} / ${st.evalues} (${fmtNote(st.taux_reussite)}%)</div></div></div>
     </div>
 
-    <div class="table-wrap">
+    <div class="bulletin-mobile-list">
+      ${data.bulletins.map((b) => `
+        <article class="bulletin-mobile-card">
+          <div class="bulletin-mobile-top">
+            <span class="badge badge-blue">Rang ${esc(b.rang_label)}</span>
+            <span class="badge ${b.moyenne !== null && b.moyenne >= 10 ? "badge-green" : "badge-red"} bulletin-mobile-average">${fmtNote(b.moyenne)} / 20</span>
+          </div>
+          <div class="bulletin-mobile-name">${esc(b.eleve.nom)} ${esc(b.eleve.prenom)}</div>
+          <div class="bulletin-mobile-matricule">${esc(b.eleve.matricule)}</div>
+          <dl class="bulletin-mobile-details">
+            <div><dt>Moyenne annuelle</dt><dd>${b.moyenne_annuelle !== null ? fmtNote(b.moyenne_annuelle) + " (" + esc(b.rang_annuel_label) + ")" : "Au 3e trimestre"}</dd></div>
+            <div><dt>Conduite</dt><dd>${esc(b.conduite)}</dd></div>
+            <div><dt>Appréciation</dt><dd>${esc(b.appreciation_generale)}</dd></div>
+            <div><dt>Note pondérée</dt><dd>${fmtNote(b.total_points)} · Coef. ${b.total_coef}</dd></div>
+          </dl>
+          <button type="button" class="btn btn-primary" onclick="previewBulletinsClasse(${b.eleve_id})">📄 Voir / Imprimer le bulletin</button>
+        </article>
+      `).join("")}
+    </div>
+
+    <div class="table-wrap bulletins-table-wrap">
       <table class="data-table">
         <thead>
           <tr>
@@ -3345,33 +3447,73 @@ async function saveVieScolaire(trim) {
 // ==========================================================================
 // 7. MODULE CAISSE DE L'ÉTABLISSEMENT & PAIE (FCFA)
 // ==========================================================================
+function centerActiveCaisseTab() {
+  const tabs = document.querySelector(".caisse-tabs");
+  const active = tabs?.querySelector(".caisse-tab.active");
+  if (!tabs || !active || tabs.scrollWidth <= tabs.clientWidth) return;
+  tabs.scrollTo({
+    left: Math.max(0, active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2),
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  });
+}
+
+function handleCaisseTabKeydown(ev) {
+  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+  if (!keys.includes(ev.key)) return;
+  const tabs = [...ev.currentTarget.querySelectorAll(".caisse-tab")];
+  if (!tabs.length) return;
+  const current = Math.max(0, tabs.indexOf(document.activeElement));
+  let next = current;
+  if (ev.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
+  if (ev.key === "ArrowRight") next = (current + 1) % tabs.length;
+  if (ev.key === "Home") next = 0;
+  if (ev.key === "End") next = tabs.length - 1;
+  ev.preventDefault();
+  window._caisseFocusTabId = tabs[next].id;
+  tabs[next].click();
+}
+
 async function renderCaisse(view) {
   const [caisseRes, elRes] = await Promise.all([api("/api/caisse"), api("/api/eleves")]);
   STATE.eleves = elRes.eleves || [];
   window._lastCaisseData = caisseRes;
 
-  const totalEncaisse = caisseRes.paiements.filter((p) => !p.annule).reduce((s, p) => s + p.montant, 0);
-  const totalDepenses = caisseRes.depenses.filter((d) => !d.annule).reduce((s, d) => s + d.montant, 0);
+  const paiementsActifs = caisseRes.paiements.filter((p) => !p.annule);
+  const depensesActives = caisseRes.depenses.filter((d) => !d.annule);
+  const totalEncaisse = paiementsActifs.reduce((s, p) => s + p.montant, 0);
+  const totalDepenses = depensesActives.reduce((s, d) => s + d.montant, 0);
   const impayes = STATE.eleves.filter((e) => e.statut_actif === "Actif" && e.reste_a_payer > 0);
+  const totalReste = impayes.reduce((s, e) => s + (e.reste_a_payer || 0), 0);
+  const caisseTabs = [
+    ["encaissement", "💳", "Encaisser", "Encaisser et consulter les reçus"],
+    ["relances", "🔔", `Relances (${impayes.length})`, "Relances des impayés"],
+    ["depenses", "📤", "Dépenses", "Dépenses de fonctionnement"],
+    ["vacataires", "👨‍🏫", "Vacataires", "Paie des vacataires"],
+    ["audit", "🛡️", "Audit", "Journal d'audit financier"],
+    ["clotures", "🔒", "Clôtures", "Clôtures financières"],
+  ];
 
   view.innerHTML = `
-    <div class="kpi-grid">
-      <div class="kpi-card"><div><div class="kpi-label">Total Encaissé Validé</div><div class="kpi-value" style="color:#059669;">${fmtFCFA(totalEncaisse)}</div></div></div>
-      <div class="kpi-card"><div><div class="kpi-label">Total Dépenses Fonctionnement</div><div class="kpi-value" style="color:#dc2626;">${fmtFCFA(totalDepenses)}</div></div></div>
-      <div class="kpi-card"><div><div class="kpi-label">Solde Net Disponible en Caisse</div><div class="kpi-value">${fmtFCFA(totalEncaisse - totalDepenses)}</div></div></div>
-      <div class="kpi-card"><div><div class="kpi-label">Élèves avec Reste à Payer</div><div class="kpi-value" style="color:#d97706;">${impayes.length} élèves</div></div></div>
+    <div class="kpi-grid caisse-kpis">
+      <div class="kpi-card kpi-emerald"><div><div class="kpi-label">Encaissé validé</div><div class="kpi-value finance-money" style="color:#10B981;">${fmtFCFA(totalEncaisse)}</div><div class="kpi-sub">${paiementsActifs.length} reçu(s) actif(s)</div></div><div class="kpi-icon" style="color:#6EE7B7;border-color:rgba(16,185,129,0.4);background:rgba(16,185,129,0.15);">💳</div></div>
+      <div class="kpi-card kpi-amber"><div><div class="kpi-label">Dépenses validées</div><div class="kpi-value finance-money" style="color:#F87171;">${fmtFCFA(totalDepenses)}</div><div class="kpi-sub">${depensesActives.length} pièce(s) active(s)</div></div><div class="kpi-icon" style="color:#FCA5A5;border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.12);">📤</div></div>
+      <div class="kpi-card"><div><div class="kpi-label">Solde net en caisse</div><div class="kpi-value finance-money">${fmtFCFA(totalEncaisse - totalDepenses)}</div><div class="kpi-sub">Recettes − dépenses</div></div><div class="kpi-icon">🏦</div></div>
+      <div class="kpi-card kpi-amber"><div><div class="kpi-label">Dossiers à recouvrer</div><div class="kpi-value" style="color:#F59E0B;">${impayes.length} élève(s)</div><div class="kpi-sub">${fmtFCFA(totalReste)} restant(s)</div></div><div class="kpi-icon" style="color:#FCD34D;border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.15);">🔔</div></div>
     </div>
 
-    <div class="card">
-      <div class="subtabs">
-        <div class="subtab ${STATE.caisseSubtab === 'encaissement' ? 'active' : ''}" onclick="STATE.caisseSubtab='encaissement';renderCaisse(document.getElementById('app-view'))">💳 1. Encaisser & Reçus</div>
-        <div class="subtab ${STATE.caisseSubtab === 'relances' ? 'active' : ''}" onclick="STATE.caisseSubtab='relances';renderCaisse(document.getElementById('app-view'))">🔔 2. Relances Impayés (${impayes.length})</div>
-        <div class="subtab ${STATE.caisseSubtab === 'depenses' ? 'active' : ''}" onclick="STATE.caisseSubtab='depenses';renderCaisse(document.getElementById('app-view'))">📤 3. Dépenses</div>
-        <div class="subtab ${STATE.caisseSubtab === 'vacataires' ? 'active' : ''}" onclick="STATE.caisseSubtab='vacataires';renderCaisse(document.getElementById('app-view'))">👨‍🏫 4. Paie Vacataires</div>
-        <div class="subtab ${STATE.caisseSubtab === 'audit' ? 'active' : ''}" onclick="STATE.caisseSubtab='audit';renderCaisse(document.getElementById('app-view'))">🛡️ 5. Journal d'Audit</div>
-        <div class="subtab ${STATE.caisseSubtab === 'clotures' ? 'active' : ''}" onclick="STATE.caisseSubtab='clotures';renderCaisse(document.getElementById('app-view'))">🔒 6. Clôtures Financières</div>
+    <div class="card caisse-workspace">
+      <div class="subtabs caisse-tabs" role="tablist" aria-label="Caisse et trésorerie" onkeydown="handleCaisseTabKeydown(event)">
+        ${caisseTabs.map(([id, icon, label, fullLabel], idx) => `
+          <button type="button" class="subtab caisse-tab ${STATE.caisseSubtab === id ? "active" : ""}"
+            id="caisse-tab-${id}" data-tab="${id}" role="tab" aria-selected="${STATE.caisseSubtab === id}"
+            aria-controls="caisse-inner" aria-label="${esc(fullLabel)}" tabindex="${STATE.caisseSubtab === id ? "0" : "-1"}"
+            onclick="STATE.caisseSubtab='${id}';navigateTo('caisse')">
+            <span class="caisse-tab-number">${String(idx + 1).padStart(2, "0")}</span>
+            <span class="caisse-tab-icon" aria-hidden="true">${icon}</span><span>${esc(label)}</span>
+          </button>
+        `).join("")}
       </div>
-      <div class="card-body" id="caisse-inner"></div>
+      <div class="card-body" id="caisse-inner" role="tabpanel" aria-labelledby="caisse-tab-${esc(STATE.caisseSubtab)}"></div>
     </div>
   `;
 
@@ -3380,27 +3522,33 @@ async function renderCaisse(view) {
 
   if (STATE.caisseSubtab === "encaissement") {
     inner.innerHTML = `
-      <div class="grid-2">
-        <div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px;background:#fafcff;">
-          <h3 style="color:#1b365d;margin-bottom:12px;">Enregistrer un versement</h3>
-          <div class="form-group" style="margin-bottom:10px;">
-            <label>Choisir un élève *</label>
+      <div class="grid-2 caisse-entry-grid">
+        <section class="payment-panel">
+          <div class="payment-panel-head">
+            <div>
+              <span class="payment-panel-icon" aria-hidden="true">💳</span>
+              <div><h3>Nouveau versement</h3><p>Le reçu officiel sera créé après validation.</p></div>
+            </div>
+            <span class="badge badge-sky">FCFA</span>
+          </div>
+          <div class="form-group payment-student-field">
+            <label for="pay-eleve">Élève concerné *</label>
             <select id="pay-eleve" class="input" onchange="updatePayEleveInfo()">
               ${actEleves.map((e) => `<option value="${e.id}" data-reste="${e.reste_a_payer}" data-du="${e.total_frais_du}" data-paye="${e.total_paye}">${esc(e.nom)} ${esc(e.prenom)} (${esc(e.classe_nom)}) — Reste: ${fmtFCFA(e.reste_a_payer)}</option>`).join("")}
             </select>
           </div>
-          <div id="pay-eleve-banner" class="rule-banner" style="margin-bottom:12px;"></div>
-          <div class="form-grid">
+          <div id="pay-eleve-banner" class="payment-student-summary"></div>
+          <div class="payment-form-grid">
             <div class="form-group">
-              <label>Montant reçu (FCFA) *</label>
-              <input type="number" id="pay-montant" class="input" value="5000" min="100" />
+              <label for="pay-montant">Montant reçu (FCFA) *</label>
+              <input type="number" id="pay-montant" class="input payment-amount" value="5000" min="100" />
             </div>
             <div class="form-group">
-              <label>Date du paiement</label>
+              <label for="pay-date">Date du paiement</label>
               <input type="date" id="pay-date" class="input" value="${new Date().toISOString().slice(0, 10)}" />
             </div>
             <div class="form-group">
-              <label>Mode de règlement</label>
+              <label for="pay-mode">Mode de règlement</label>
               <select id="pay-mode" class="input">
                 <option value="Espèces">Espèces</option>
                 <option value="Orange Money">Orange Money</option>
@@ -3410,25 +3558,40 @@ async function renderCaisse(view) {
               </select>
             </div>
             <div class="form-group">
-              <label>Référence transaction / chèque</label>
+              <label for="pay-ref">Référence transaction / chèque</label>
               <input type="text" id="pay-ref" class="input" placeholder="Optionnel (ex: ID Orange Money)" />
             </div>
           </div>
-          <div class="form-group" style="margin-top:10px;">
-            <label>Libellé sur le reçu</label>
+          <div class="form-group payment-label-field">
+            <label for="pay-libelle">Libellé sur le reçu</label>
             <input type="text" id="pay-libelle" class="input" value="Règlement Frais scolaires & Cotisation APE" />
           </div>
-          <button class="btn btn-emerald" style="width:100%;margin-top:14px;padding:11px;" onclick="submitPaiementCaisse()">
+          <button type="button" class="btn btn-emerald payment-submit" onclick="submitPaiementCaisse()">
             ✅ Enregistrer et créer le reçu officiel
           </button>
-        </div>
+        </section>
 
-        <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-            <h3 style="color:#1b365d;margin:0;">Registre des reçus émis</h3>
-            <button class="btn btn-sm btn-outline" onclick="previewEcoDeuxRecusParA4()">🍃 Planche Éco-Papier (2 Reçus / A4)</button>
+        <section class="receipts-panel">
+          <div class="receipts-panel-head">
+            <div><h3>Reçus émis</h3><span>${caisseRes.paiements.length} opération(s) dans le registre</span></div>
+            <button type="button" class="btn btn-sm btn-outline" onclick="previewEcoDeuxRecusParA4()">🍃 Planche Éco-Papier (2 reçus / A4)</button>
           </div>
-          <div class="table-wrap">
+          <div class="receipt-mobile-list">
+            ${caisseRes.paiements.map((p) => `
+              <article class="finance-mobile-card ${p.annule ? "is-cancelled" : ""}">
+                <div class="finance-mobile-card-top">
+                  <span class="badge ${p.annule ? "badge-red" : "badge-blue"}">${esc(p.numero_recu)}</span>
+                  <strong class="finance-mobile-amount">${fmtFCFA(p.montant)}</strong>
+                </div>
+                <div class="finance-mobile-person">${esc(p.nom)} ${esc(p.prenom)}</div>
+                <div class="finance-mobile-meta">${esc(p.date_paiement)} · ${esc(p.classe_nom)} · ${esc(p.mode_paiement)}</div>
+                ${p.annule
+                  ? `<div class="finance-mobile-cancel">Annulé : ${esc(p.motif_annulation)}</div>`
+                  : `<div class="finance-mobile-actions"><button type="button" class="btn btn-outline" onclick="previewRecuById(${p.id})">🖨️ Voir le reçu</button><button type="button" class="btn btn-danger-soft" onclick="annulerRecuPrompt(${p.id})">Annuler</button></div>`}
+              </article>
+            `).join("")}
+          </div>
+          <div class="table-wrap receipts-table-wrap">
             <table class="data-table">
               <thead>
                 <tr><th>N° Reçu</th><th>Date</th><th>Élève</th><th>Montant</th><th>Actions</th></tr>
@@ -3452,20 +3615,35 @@ async function renderCaisse(view) {
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
       </div>
     `;
     updatePayEleveInfo();
   } else if (STATE.caisseSubtab === "relances") {
     inner.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-        <p style="margin:0;">Liste des élèves actifs n'ayant pas encore soldé leurs frais d'inscription / APE :</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-emerald" onclick="exportIntendanceRelancesSmsCsv()">📲 Exporter Relances SMS / WhatsApp (.csv)</button>
-          <button class="btn btn-primary" onclick="previewBilletsRelance()">🖨️ Imprimer les Billets de Relance (${impayes.length})</button>
+      <div class="relances-header">
+        <div><h3>Relances financières</h3><p>${impayes.length} dossier(s) non soldé(s) · ${fmtFCFA(totalReste)} à recouvrer</p></div>
+        <div class="relances-actions">
+          <button type="button" class="btn btn-emerald" onclick="exportIntendanceRelancesSmsCsv()">📲 Exporter SMS / WhatsApp (.csv)</button>
+          <button type="button" class="btn btn-primary" onclick="previewBilletsRelance()">🖨️ Imprimer les ${impayes.length} billets</button>
         </div>
       </div>
-      <div class="table-wrap">
+      <div class="relance-mobile-list">
+        ${impayes.map((e) => `
+          <article class="finance-mobile-card">
+            <div class="finance-mobile-card-top"><span class="badge badge-sky">${esc(e.classe_nom)}</span><strong class="finance-mobile-due">${fmtFCFA(e.reste_a_payer)}</strong></div>
+            <div class="finance-mobile-person">${esc(e.nom)} ${esc(e.prenom)}</div>
+            <div class="finance-mobile-meta">${esc(e.matricule)}</div>
+            <div class="finance-mobile-parent">${esc(e.parent_nom)} · ${esc(e.parent_telephone)}</div>
+            <dl class="finance-mobile-details">
+              <div><dt>Total dû</dt><dd>${fmtFCFA(e.total_frais_du)}</dd></div>
+              <div><dt>Déjà payé</dt><dd class="is-paid">${fmtFCFA(e.total_paye)}</dd></div>
+            </dl>
+            <button type="button" class="btn btn-emerald finance-mobile-main-action" onclick="openQuickPaymentModal(${e.id})">💳 Encaisser maintenant</button>
+          </article>
+        `).join("")}
+      </div>
+      <div class="table-wrap relances-table-wrap">
         <table class="data-table">
           <thead><tr><th>Matricule</th><th>Élève</th><th>Classe</th><th>Parent & Tél.</th><th>Total Dû</th><th>Déjà Payé</th><th>Reste à Payer</th><th>Action</th></tr></thead>
           <tbody>
@@ -3487,33 +3665,46 @@ async function renderCaisse(view) {
     `;
   } else if (STATE.caisseSubtab === "depenses") {
     inner.innerHTML = `
-      <div class="form-grid" style="margin-bottom:16px;align-items:end;background:#f8fafc;padding:14px;border-radius:10px;border:1px solid #e2e8f0;">
-        <div class="form-group">
-          <label>Catégorie</label>
-          <select id="dep-cat" class="input">
-            <option>Pédagogie & Fournitures</option>
-            <option>Examens & Devoirs</option>
-            <option>Entretien & Réparations</option>
-            <option>Eau / Électricité / Communication</option>
-            <option>Activités APE & Divers</option>
-          </select>
+      <section class="expense-form-panel">
+        <div class="finance-section-heading"><div><h3>Nouvelle dépense</h3><p>Renseignez la pièce et son bénéficiaire.</p></div><span class="badge badge-slate">Fonctionnement</span></div>
+        <div class="expense-form-grid">
+          <div class="form-group">
+            <label for="dep-cat">Catégorie</label>
+            <select id="dep-cat" class="input">
+              <option>Pédagogie & Fournitures</option>
+              <option>Examens & Devoirs</option>
+              <option>Entretien & Réparations</option>
+              <option>Eau / Électricité / Communication</option>
+              <option>Activités APE & Divers</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="dep-des">Désignation de la dépense *</label>
+            <input type="text" id="dep-des" class="input" placeholder="Ex: Rames papier A4 composition..." />
+          </div>
+          <div class="form-group">
+            <label for="dep-ben">Bénéficiaire / Fournisseur</label>
+            <input type="text" id="dep-ben" class="input" placeholder="Nom du fournisseur" />
+          </div>
+          <div class="form-group">
+            <label for="dep-mnt">Montant (FCFA) *</label>
+            <input type="number" id="dep-mnt" class="input" placeholder="15000" />
+          </div>
+          <button type="button" class="btn btn-primary expense-submit" onclick="submitDepense()">+ Enregistrer dépense</button>
         </div>
-        <div class="form-group">
-          <label>Désignation de la dépense *</label>
-          <input type="text" id="dep-des" class="input" placeholder="Ex: Rames papier A4 composition..." />
-        </div>
-        <div class="form-group">
-          <label>Bénéficiaire / Fournisseur</label>
-          <input type="text" id="dep-ben" class="input" placeholder="Nom du fournisseur" />
-        </div>
-        <div class="form-group">
-          <label>Montant (FCFA) *</label>
-          <input type="number" id="dep-mnt" class="input" placeholder="15000" />
-        </div>
-        <button class="btn btn-primary" onclick="submitDepense()">+ Enregistrer dépense</button>
-      </div>
+      </section>
 
-      <div class="table-wrap">
+      <div class="expense-mobile-list">
+        ${caisseRes.depenses.map((d) => `
+          <article class="finance-mobile-card">
+            <div class="finance-mobile-card-top"><span class="badge badge-slate">${esc(d.reference_piece)}</span><strong class="finance-mobile-expense">${fmtFCFA(d.montant)}</strong></div>
+            <div class="finance-mobile-person">${esc(d.designation)}</div>
+            <div class="finance-mobile-meta">${esc(d.date_depense)} · ${esc(d.categorie)}</div>
+            <div class="finance-mobile-parent">${esc(d.beneficiaire)}</div>
+          </article>
+        `).join("")}
+      </div>
+      <div class="table-wrap expenses-table-wrap">
         <table class="data-table">
           <thead><tr><th>Réf. Pièce</th><th>Date</th><th>Catégorie</th><th>Désignation</th><th>Bénéficiaire</th><th>Montant</th></tr></thead>
           <tbody>
@@ -3579,6 +3770,13 @@ async function renderCaisse(view) {
       </div>
     `;
   }
+
+  const focusTabId = window._caisseFocusTabId || "";
+  window._caisseFocusTabId = "";
+  requestAnimationFrame(() => {
+    centerActiveCaisseTab();
+    if (focusTabId) document.getElementById(focusTabId)?.focus({ preventScroll: true });
+  });
 }
 
 function updatePayEleveInfo() {
@@ -3588,8 +3786,12 @@ function updatePayEleveInfo() {
   const opt = sel.selectedOptions[0];
   if (!opt) return;
   const reste = Number(opt.dataset.reste || 0);
-  ban.innerHTML = `Total annuel dû : <strong>${fmtFCFA(opt.dataset.du)}</strong> · Déjà versé : <strong style="color:#059669;">${fmtFCFA(opt.dataset.paye)}</strong> · Reste à payer : <strong style="color:#b45309;">${fmtFCFA(reste)}</strong>`;
-  if (reste > 0) document.getElementById("pay-montant").value = reste;
+  ban.innerHTML = `
+    <div><span>Total annuel</span><strong>${fmtFCFA(opt.dataset.du)}</strong></div>
+    <div><span>Déjà versé</span><strong class="is-paid">${fmtFCFA(opt.dataset.paye)}</strong></div>
+    <div><span>Reste à payer</span><strong class="is-due">${fmtFCFA(reste)}</strong></div>
+  `;
+  document.getElementById("pay-montant").value = reste > 0 ? reste : "";
 }
 
 async function submitPaiementCaisse() {
@@ -3612,16 +3814,15 @@ async function submitPaiementCaisse() {
   await previewRecuById(res.paiement_id);
 }
 
-function openQuickPaymentModal(eleveId) {
+async function openQuickPaymentModal(eleveId) {
   STATE.caisseSubtab = "encaissement";
-  navigateTo("caisse");
-  setTimeout(() => {
-    const sel = document.getElementById("pay-eleve");
-    if (sel) {
-      sel.value = String(eleveId);
-      updatePayEleveInfo();
-    }
-  }, 150);
+  await navigateTo("caisse");
+  const sel = document.getElementById("pay-eleve");
+  if (sel) {
+    sel.value = String(eleveId);
+    updatePayEleveInfo();
+    sel.focus({ preventScroll: true });
+  }
 }
 
 async function annulerRecuPrompt(pid) {
