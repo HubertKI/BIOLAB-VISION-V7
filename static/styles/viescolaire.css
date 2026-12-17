@@ -1,0 +1,519 @@
+/* ==========================================================================
+   BIOLAB NEBULA — VIE SCOLAIRE · ASSIDUITÉ, BILLETS ET COMMUNICATION PARENTS
+   Les règles de conduite et les documents officiels restent inchangés.
+   ========================================================================== */
+
+/* ---------------- NAVIGATION DES 3 RUBRIQUES ---------------- */
+.vs-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.vs-tab {
+  appearance: none;
+  min-width: 0;
+  min-height: 58px;
+  padding: 9px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--nebula-text-soft);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 750;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.vs-tab:hover {
+  background: rgba(37, 99, 235, 0.10);
+  color: var(--nebula-ice-white);
+}
+
+.vs-tab.active {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.08), rgba(34, 211, 238, 0.14));
+  border-bottom-color: var(--nebula-neon-cyan);
+  color: var(--nebula-neon-cyan);
+}
+
+.vs-tab-number {
+  color: var(--nebula-text-dim);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.vs-tab.active .vs-tab-number {
+  color: var(--nebula-neon-cyan);
+}
+
+.vs-tab-icon {
+  font-size: 14px;
+}
+
+/* ---------------- EN-TÊTE ET SYNTHÈSE D'ASSIDUITÉ ---------------- */
+.vs-header {
+  margin-bottom: 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.vs-header-copy h3 {
+  margin: 0;
+  color: var(--nebula-ice-white);
+  font-size: 16px;
+}
+
+.vs-header-copy p {
+  margin-top: 4px;
+  color: var(--nebula-text-soft);
+  font-size: 12px;
+}
+
+.vs-header-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.vs-header-actions .btn {
+  min-height: 38px;
+}
+
+.vs-summary {
+  margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.vs-summary > div {
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid rgba(34, 211, 238, 0.18);
+  border-radius: 11px;
+  background: rgba(22, 35, 64, 0.62);
+}
+
+.vs-summary span {
+  color: var(--nebula-text-soft);
+  font-size: 10.5px;
+}
+
+.vs-summary strong {
+  color: var(--nebula-ice-white);
+  font-size: 20px;
+}
+
+.vs-summary .is-warning {
+  color: #FBBF24;
+}
+
+.vs-student-matricule {
+  margin-top: 2px;
+  color: #64748B;
+  font-size: 11px;
+}
+
+body[data-surface="dark"] .vs-student-matricule {
+  color: var(--nebula-text-soft);
+}
+
+body[data-surface="hybrid"] #vs-table .input {
+  background: #FFFFFF;
+  color: #0F172A;
+  border-color: #94A3B8;
+}
+
+body[data-surface="hybrid"] #vs-table .input:focus {
+  background: #EFF6FF;
+  color: #0F172A;
+  border-color: #2563EB;
+}
+
+/* ---------------- FORMULAIRE DES BILLETS ---------------- */
+.vs-info-panel {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  border-left: 4px solid var(--nebula-neon-cyan);
+  border-radius: 11px;
+  background: rgba(37, 99, 235, 0.12);
+}
+
+.vs-info-panel strong {
+  color: var(--nebula-ice-white);
+  font-size: 13px;
+}
+
+.vs-info-panel span {
+  color: var(--nebula-text-soft);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.ticket-form-panel {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.20);
+  border-radius: 12px;
+  background: rgba(8, 15, 32, 0.52);
+}
+
+.ticket-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.ticket-actions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ticket-actions .btn {
+  flex: 1 1 120px;
+  min-height: 42px;
+  white-space: normal;
+}
+
+/* ---------------- OUTILS PARENTS ---------------- */
+.parents-tools-grid {
+  align-items: start;
+}
+
+.parents-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------------- CARTES LECTURE MOBILE ---------------- */
+.ticket-mobile-list,
+.message-mobile-list {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .ticket-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .vs-tabs {
+    display: flex;
+    gap: 5px;
+    padding: 5px 7px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(34, 211, 238, 0.35) transparent;
+  }
+
+  .vs-tab {
+    flex: 0 0 170px;
+    min-height: 52px;
+    padding: 8px;
+    border: 1px solid transparent;
+    border-bottom: 2px solid transparent;
+    border-radius: 9px;
+    scroll-snap-align: center;
+  }
+
+  .vs-tab.active {
+    border-color: rgba(34, 211, 238, 0.30);
+    border-bottom-color: var(--nebula-neon-cyan);
+  }
+}
+
+@media (max-width: 700px) {
+  .vs-workspace > .card-body {
+    padding: 12px 10px;
+  }
+
+  .vs-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .vs-header-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vs-header-actions .btn {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .vs-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vs-summary > div {
+    padding: 10px 11px;
+  }
+
+  .vs-summary strong {
+    font-size: 18px;
+  }
+
+  /* Chaque ligne devient une carte, sans dupliquer les champs ni changer l'enregistrement. */
+  .vs-table-wrap {
+    overflow: visible !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  #vs-table,
+  #vs-table tbody {
+    display: block;
+    background: transparent !important;
+  }
+
+  #vs-table thead {
+    display: none;
+  }
+
+  #vs-table tbody {
+    display: grid;
+    gap: 12px;
+  }
+
+  #vs-table tbody tr {
+    padding: 13px 12px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid rgba(34, 211, 238, 0.20);
+    border-radius: 13px;
+    background: linear-gradient(145deg, rgba(22, 35, 64, 0.90), rgba(17, 27, 50, 0.90));
+    box-shadow: 0 9px 24px rgba(3, 8, 20, 0.28);
+  }
+
+  #vs-table tbody td {
+    min-width: 0;
+    padding: 6px 5px !important;
+    display: block;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--nebula-ice-white) !important;
+  }
+
+  #vs-table tbody td:first-child {
+    grid-column: 1 / -1;
+    margin-bottom: 4px;
+    padding: 0 0 10px !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+  }
+
+  #vs-table tbody td:nth-child(5),
+  #vs-table tbody td:nth-child(6),
+  #vs-table tbody td:nth-child(7) {
+    grid-column: 1 / -1;
+  }
+
+  #vs-table tbody td::before {
+    content: attr(data-label);
+    margin-bottom: 4px;
+    display: block;
+    color: var(--nebula-text-dim);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.25px;
+    text-transform: uppercase;
+  }
+
+  #vs-table tbody td:first-child::before {
+    display: none;
+  }
+
+  #vs-table .input,
+  body[data-surface="hybrid"] #vs-table .input {
+    width: 100% !important;
+    min-height: 40px;
+    padding: 7px 8px;
+    border-color: rgba(148, 163, 184, 0.30);
+    background: rgba(8, 15, 32, 0.82);
+    color: var(--nebula-ice-white);
+    font-size: 12px;
+  }
+
+  body[data-surface="hybrid"] #vs-table .input:focus {
+    border-color: var(--nebula-neon-cyan);
+    background: #080F20;
+    color: var(--nebula-ice-white);
+  }
+
+  #vs-table .vs-statut,
+  #vs-table .vs-sanc {
+    min-height: 44px;
+  }
+
+  #vs-table .vs-student-matricule {
+    color: var(--nebula-text-soft);
+  }
+
+  #vs-table .vs-bulletin {
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.4;
+  }
+
+  .ticket-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket-actions .btn,
+  .parents-print-btn,
+  .parents-export-actions,
+  .parents-export-actions .btn {
+    width: 100%;
+  }
+
+  .parents-export-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .parents-print-btn,
+  .parents-export-actions .btn {
+    min-height: 42px;
+    white-space: normal;
+  }
+
+  .tickets-table-wrap,
+  .messages-table-wrap {
+    display: none;
+  }
+
+  .ticket-mobile-list,
+  .message-mobile-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .vs-mobile-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid rgba(34, 211, 238, 0.20);
+    border-radius: 13px;
+    background: linear-gradient(145deg, rgba(22, 35, 64, 0.88), rgba(17, 27, 50, 0.88));
+    box-shadow: 0 9px 24px rgba(3, 8, 20, 0.28);
+  }
+
+  .vs-mobile-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .vs-mobile-card-top code {
+    color: var(--nebula-neon-cyan);
+    font-size: 11px;
+  }
+
+  .vs-mobile-person {
+    margin-top: 11px;
+    color: var(--nebula-ice-white);
+    font-size: 14px;
+    font-weight: 850;
+  }
+
+  .vs-mobile-meta {
+    margin-top: 5px;
+    color: var(--nebula-text-soft);
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .vs-mobile-details {
+    margin: 12px 0;
+    padding: 10px 0;
+    display: grid;
+    gap: 10px;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  }
+
+  .vs-mobile-details dt {
+    color: var(--nebula-text-dim);
+    font-size: 9.5px;
+    text-transform: uppercase;
+  }
+
+  .vs-mobile-details dd {
+    margin-top: 3px;
+    color: var(--nebula-ice-white);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .vs-mobile-main-action {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .vs-message-text {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    color: var(--nebula-ice-white);
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: normal;
+  }
+
+  .vs-empty-state {
+    padding: 28px 16px;
+    border: 1px dashed rgba(148, 163, 184, 0.28);
+    border-radius: 13px;
+    background: rgba(8, 15, 32, 0.42);
+    text-align: center;
+  }
+
+  .vs-empty-state > span {
+    display: block;
+    font-size: 26px;
+  }
+
+  .vs-empty-state strong {
+    margin-top: 10px;
+    display: block;
+    color: var(--nebula-ice-white);
+    font-size: 14px;
+  }
+
+  .vs-empty-state p {
+    margin-top: 5px;
+    color: var(--nebula-text-soft);
+    font-size: 12px;
+  }
+}

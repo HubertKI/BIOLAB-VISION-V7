@@ -1,0 +1,75 @@
+/* ==========================================================================
+   BIOLAB NEBULA — TABLEAU DE BORD · LECTURE MOBILE DES TABLEAUX
+   Les indicateurs, les calculs et les actions restent inchangés.
+   ========================================================================== */
+
+@media (max-width: 700px) {
+  /* Chaque ligne devient une carte, sans dupliquer les champs ni changer l'enregistrement. */
+  .dashboard-table-wrap {
+    overflow: visible !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .dashboard-table,
+  .dashboard-table tbody {
+    display: block;
+    min-width: 0;
+    background: transparent !important;
+  }
+
+  .dashboard-table thead {
+    display: none;
+  }
+
+  .dashboard-table tbody {
+    display: grid;
+    gap: 10px;
+  }
+
+  .dashboard-table tbody tr {
+    min-width: 0;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border: 1px solid rgba(34, 211, 238, 0.20);
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(22, 35, 64, 0.88), rgba(17, 27, 50, 0.88)) !important;
+  }
+
+  .dashboard-table tbody td {
+    min-width: 0;
+    padding: 7px 0 !important;
+    display: grid;
+    grid-template-columns: minmax(96px, 0.42fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--nebula-ice-white) !important;
+    white-space: normal !important;
+  }
+
+  .dashboard-table tbody td::before {
+    content: attr(data-label);
+    color: var(--nebula-text-dim);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.35;
+    text-transform: uppercase;
+  }
+
+  .dashboard-table tbody td .btn {
+    display: block;
+    width: 100%;
+    min-height: 37px;
+    margin: 2px 0;
+    white-space: normal;
+  }
+
+  .dashboard-table tbody td[style*="white-space:nowrap"] {
+    white-space: normal !important;
+  }
+}

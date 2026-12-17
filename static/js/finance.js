@@ -22,7 +22,7 @@ async function renderCloturesFinancieresTab(container) {
       Vérifiez les encaissements et dépenses sur une période donnée, saisissez le solde physiquement compté en caisse et validez un Procès-Verbal horodaté imprimable en A4.
     </div>
 
-    <div class="grid-equal" style="margin-bottom:18px;">
+    <div class="grid-equal closure-grid" style="margin-bottom:18px;">
       <div class="card" style="margin-bottom:0;">
         <div class="card-header">
           <div>
@@ -42,7 +42,7 @@ async function renderCloturesFinancieresTab(container) {
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;padding:10px;border-radius:10px;background:rgba(8,15,32,0.65);border:1px solid rgba(34,211,238,0.25);">
+          <div class="closure-summary">
             <div>
               <div style="font-size:11px;color:#9FB2D4;">Recettes période</div>
               <div style="font-weight:900;color:#10B981;">${fmtFCFA(ap.total_recettes)}</div>

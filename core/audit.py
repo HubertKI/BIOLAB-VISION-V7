@@ -86,9 +86,10 @@ def query_audit_history(conn, search_q="", action_filter="", limit=250):
     return {"events": rows, "actions": distinct_actions}
 
 
-def build_technical_health_status(conn):
+def build_technical_health_status(conn, local_ips=None):
     cur = conn.cursor()
     integ = cur.execute("PRAGMA integrity_check;").fetchone()[0]
+    quick = cur.execute("PRAGMA quick_check;").fetchone()[0]
     jmode = cur.execute("PRAGMA journal_mode;").fetchone()[0]
     fk_on = cur.execute("PRAGMA foreign_keys;").fetchone()[0]
     sqlite_ver = sqlite3.sqlite_version
@@ -114,19 +115,54 @@ def build_technical_health_status(conn):
             continue
         table_counts[tbl] = cur.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
 
+    def count_where(table, clause=""):
+        if table not in existing_tables:
+            return 0
+        try:
+            return cur.execute(f"SELECT COUNT(*) FROM {table} {clause}").fetchone()[0]
+        except sqlite3.Error:
+            return table_counts.get(table, 0)
+
+    # Alias conservés pour les écrans NEBULA récents et les anciens consommateurs.
+    counts = {
+        "eleves_actifs": count_where("eleves", "WHERE statut_actif = 'Actif'"),
+        "enseignants": count_where("enseignants"),
+        "classes": count_where("classes"),
+        "notes": count_where("notes"),
+        "paiements": count_where("paiements", "WHERE annule = 0"),
+        "clotures_financieres": count_where("clotures_financieres"),
+        "archives_documentaires": count_where("archives_documentaires"),
+        "synchronisations": count_where("journal_synchronisations") or count_where("synchronisations"),
+    }
+    try:
+        import openpyxl  # noqa: F401
+        openpyxl_available = True
+    except ImportError:
+        openpyxl_available = False
+
+    version = "BIOLAB_VISION 7.4 (BIOLAB NEBULA – Design System 7.0 Hardened)"
+    plateforme = f"{platform.system()} {platform.release()}"
     return {
-        "version_logiciel": "BIOLAB_VISION 7.4 (BIOLAB NEBULA – Design System 7.0 Hardened)",
+        "version_logiciel": version,
+        "software_version": version,
         "python_version": sys.version.split()[0],
-        "plateforme": f"{platform.system()} {platform.release()}",
+        "plateforme": plateforme,
+        "os_platform": plateforme,
         "sqlite_version": sqlite_ver,
         "integrity_check": integ,
+        "quick_check": quick,
         "journal_mode": jmode.upper(),
         "foreign_keys": bool(fk_on),
         "db_size_kb": db_size_kb,
         "v6_tables_intact": v6_preserved,
+        "v6_17_tables_preserved": v6_preserved,
         "v6_canonical_count": len(V6_CANONICAL_TABLES),
+        "tables_total": len(table_counts),
         "migrations": list_applied_migrations(conn),
         "backups_count": backups_count,
         "latest_backup": latest_backup,
         "table_counts": table_counts,
+        "counts": counts,
+        "offline_openpyxl_bundled": openpyxl_available,
+        "local_ips": list(local_ips or []),
     }

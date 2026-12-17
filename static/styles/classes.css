@@ -1,0 +1,690 @@
+/* ==========================================================================
+   BIOLAB NEBULA — CLASSES, SÉRIES & COEFFICIENTS
+   Les documents officiels et les règles métier ne sont pas modifiés.
+   ========================================================================== */
+
+.classes-workspace,
+.classes-card,
+.classes-card > .card-body {
+  min-width: 0;
+}
+
+.classes-kpi-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.classes-kpi-grid .kpi-card {
+  min-width: 0;
+}
+
+.classes-kpi-grid .kpi-label,
+.classes-kpi-grid .kpi-sub {
+  overflow-wrap: anywhere;
+}
+
+/* ---------------- NAVIGATION DES DEUX RUBRIQUES ---------------- */
+.classes-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.classes-tab {
+  appearance: none;
+  min-width: 0;
+  min-height: 60px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--nebula-text-soft);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.classes-tab:hover {
+  background: rgba(37, 99, 235, 0.10);
+  color: var(--nebula-ice-white);
+}
+
+.classes-tab.active {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.08), rgba(34, 211, 238, 0.14));
+  border-bottom-color: var(--nebula-neon-cyan);
+  color: var(--nebula-neon-cyan);
+}
+
+.classes-tab-number {
+  color: var(--nebula-text-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.classes-tab.active .classes-tab-number {
+  color: var(--nebula-neon-cyan);
+}
+
+.classes-tab-icon {
+  font-size: 17px;
+  line-height: 1;
+}
+
+/* ---------------- EN-TÊTES ET ÉTATS ---------------- */
+.classes-section-head,
+.coefficients-head,
+.coefficients-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.classes-section-head {
+  margin-bottom: 16px;
+}
+
+.classes-section-head h3,
+.coefficients-list-head h3 {
+  color: var(--nebula-ice-white);
+  font-size: 16px;
+}
+
+.classes-section-head p,
+.coefficients-list-head p {
+  margin-top: 4px;
+  color: var(--nebula-text-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.classes-empty-state {
+  padding: 38px 18px;
+  border: 1px dashed rgba(148, 163, 184, 0.28);
+  border-radius: 13px;
+  background: rgba(8, 15, 32, 0.42);
+  text-align: center;
+}
+
+.classes-empty-state.compact {
+  margin-top: 14px;
+  padding: 25px 16px;
+}
+
+.classes-empty-state > span {
+  display: block;
+  font-size: 30px;
+}
+
+.classes-empty-state strong {
+  display: block;
+  margin-top: 10px;
+  color: var(--nebula-ice-white);
+  font-size: 14px;
+}
+
+.classes-empty-state p {
+  margin: 6px auto 15px;
+  max-width: 460px;
+  color: var(--nebula-text-soft);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ---------------- TABLEAU DES CLASSES ---------------- */
+.classes-table {
+  min-width: 700px;
+}
+
+.classes-table tbody tr {
+  cursor: pointer;
+}
+
+.classes-table tbody tr.is-selected {
+  background: rgba(37, 99, 235, 0.12);
+}
+
+body[data-surface="hybrid"] .classes-table tbody tr.is-selected {
+  background: #EFF6FF;
+}
+
+body[data-surface="dark"] .classes-table tbody tr.is-selected {
+  background: rgba(37, 99, 235, 0.20);
+}
+
+.class-name-button {
+  appearance: none;
+  display: inline-block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nebula-ice-white);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 850;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.class-name-button:hover {
+  color: var(--nebula-neon-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+body[data-surface="hybrid"] .classes-table .class-name-button {
+  color: #0F172A;
+}
+
+body[data-surface="hybrid"] .classes-table .class-name-button:hover {
+  color: #1D4ED8;
+}
+
+.class-room,
+.class-mobile-room {
+  margin-top: 3px;
+  color: var(--nebula-text-dim);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+body[data-surface="hybrid"] .classes-table .class-room {
+  color: #64748B;
+}
+
+.class-capacity {
+  color: var(--nebula-text-soft);
+  font-size: 12px;
+}
+
+body[data-surface="hybrid"] .classes-table .class-capacity {
+  color: #475569;
+}
+
+.class-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.class-row-actions .btn {
+  white-space: nowrap;
+}
+
+.classes-mobile-list,
+.coefficients-mobile-list {
+  display: none;
+}
+
+/* ---------------- SÉLECTION ET FORMULAIRE DES COEFFICIENTS ---------------- */
+.coefficients-head {
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+
+.coefficients-class-picker {
+  flex: 1 1 340px;
+  min-width: 0;
+  max-width: 520px;
+}
+
+.coefficients-class-picker label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--nebula-text-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.coefficients-class-picker .input {
+  width: 100%;
+}
+
+.coefficients-head > .btn {
+  flex: 0 0 auto;
+  min-height: 42px;
+}
+
+.selected-class-banner {
+  margin-bottom: 15px;
+  padding: 13px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  border-left: 4px solid var(--nebula-neon-cyan);
+  border-radius: 12px;
+  background: linear-gradient(120deg, rgba(37, 99, 235, 0.16), rgba(8, 15, 32, 0.52));
+}
+
+.selected-class-title {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.selected-class-icon {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  border-radius: 9px;
+  background: rgba(34, 211, 238, 0.10);
+}
+
+.selected-class-title > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.selected-class-title strong {
+  color: var(--nebula-ice-white);
+  font-size: 15px;
+}
+
+.selected-class-title span:not(.selected-class-icon) {
+  color: var(--nebula-text-soft);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.selected-class-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--nebula-text-soft);
+  font-size: 11.5px;
+}
+
+.selected-class-facts span {
+  white-space: nowrap;
+}
+
+.selected-class-facts strong {
+  color: var(--nebula-neon-cyan);
+  font-size: 15px;
+}
+
+.coefficient-form-panel {
+  margin-bottom: 18px;
+  padding: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.20);
+  border-radius: 12px;
+  background: rgba(8, 15, 32, 0.52);
+}
+
+.coefficient-form-title {
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.coefficient-form-title strong {
+  color: var(--nebula-ice-white);
+  font-size: 14px;
+}
+
+.coefficient-form-title span {
+  color: var(--nebula-text-soft);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.coefficient-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(100px, 0.55fr) minmax(0, 1.15fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+
+.coefficient-form-grid > * {
+  min-width: 0;
+}
+
+.coefficient-form-grid .input {
+  width: 100%;
+}
+
+.coefficient-save-btn {
+  align-self: end;
+  min-height: 42px;
+  white-space: nowrap;
+}
+
+.coefficients-list-head {
+  margin-bottom: 10px;
+}
+
+.coefficients-list-head > .badge {
+  flex: 0 0 auto;
+}
+
+.coefficients-table {
+  min-width: 600px;
+}
+
+.coefficient-category {
+  margin-top: 3px;
+  color: var(--nebula-text-dim);
+  font-size: 10.5px;
+}
+
+body[data-surface="hybrid"] .coefficients-table .coefficient-category {
+  color: #64748B;
+}
+
+.coefficient-code {
+  color: var(--nebula-neon-cyan);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+body[data-surface="hybrid"] .coefficients-table .coefficient-code {
+  color: #0E7490;
+}
+
+/* ---------------- CARTES MOBILES ---------------- */
+@media (max-width: 1100px) {
+  .classes-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .coefficient-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .coefficient-save-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 960px) {
+  .classes-tabs {
+    display: flex;
+    gap: 5px;
+    padding: 5px 7px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(34, 211, 238, 0.35) transparent;
+  }
+
+  .classes-tab {
+    flex: 0 0 220px;
+    min-height: 52px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-bottom: 2px solid transparent;
+    border-radius: 9px;
+    scroll-snap-align: center;
+  }
+
+  .classes-tab.active {
+    border-color: rgba(34, 211, 238, 0.30);
+    border-bottom-color: var(--nebula-neon-cyan);
+  }
+}
+
+@media (max-width: 700px) {
+  .classes-card > .card-body {
+    padding: 12px 10px;
+  }
+
+  .classes-section-head,
+  .coefficients-head {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .classes-section-head > .btn,
+  .coefficients-head > .btn {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .classes-table-wrap,
+  .coefficients-table-wrap {
+    display: none;
+  }
+
+  .classes-mobile-list,
+  .coefficients-mobile-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .class-mobile-card,
+  .coefficient-mobile-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid rgba(34, 211, 238, 0.20);
+    border-radius: 13px;
+    background: linear-gradient(145deg, rgba(22, 35, 64, 0.88), rgba(17, 27, 50, 0.88));
+    box-shadow: 0 9px 24px rgba(3, 8, 20, 0.28);
+  }
+
+  .class-mobile-card.is-selected {
+    border-color: rgba(34, 211, 238, 0.62);
+    box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.12), 0 9px 24px rgba(3, 8, 20, 0.28);
+  }
+
+  .class-mobile-top,
+  .coefficient-mobile-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .class-mobile-top > div,
+  .coefficient-mobile-subject {
+    min-width: 0;
+  }
+
+  .class-mobile-top .class-name-button {
+    color: var(--nebula-ice-white);
+    font-size: 16px;
+  }
+
+  .class-mobile-top .class-name-button:hover {
+    color: var(--nebula-neon-cyan);
+  }
+
+  .class-mobile-top > .badge,
+  .coefficient-mobile-top > .badge {
+    flex: 0 0 auto;
+    max-width: 48%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .class-mobile-stats {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .class-mobile-stats > div {
+    padding: 9px 10px;
+    border-radius: 9px;
+    background: rgba(8, 15, 32, 0.48);
+  }
+
+  .class-mobile-stats span,
+  .class-mobile-pp span,
+  .coefficient-mobile-teacher span {
+    display: block;
+    color: var(--nebula-text-dim);
+    font-size: 9.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .class-mobile-stats strong {
+    display: block;
+    margin-top: 4px;
+    color: var(--nebula-ice-white);
+    font-size: 18px;
+  }
+
+  .class-mobile-stats small {
+    color: var(--nebula-text-soft);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .class-mobile-pp,
+  .coefficient-mobile-teacher {
+    margin: 12px 0;
+    padding: 10px;
+    border-radius: 9px;
+    background: rgba(8, 15, 32, 0.48);
+  }
+
+  .class-mobile-pp strong,
+  .coefficient-mobile-teacher strong {
+    display: block;
+    margin-top: 4px;
+    color: var(--nebula-ice-white);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .class-mobile-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .class-mobile-actions .btn {
+    min-height: 40px;
+    padding-left: 7px;
+    padding-right: 7px;
+    font-size: 11.5px;
+    white-space: normal;
+  }
+
+  .coefficients-class-picker {
+    flex: none;
+    width: 100%;
+    max-width: none;
+  }
+
+  .selected-class-banner {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 12px;
+  }
+
+  .selected-class-facts {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .selected-class-facts span {
+    font-size: 10.5px;
+  }
+
+  .selected-class-facts strong {
+    font-size: 14px;
+  }
+
+  .coefficient-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coefficient-save-btn {
+    width: 100%;
+  }
+
+  .coefficients-list-head {
+    align-items: flex-start;
+  }
+
+  .coefficient-mobile-top {
+    align-items: center;
+  }
+
+  .coefficient-mobile-subject strong {
+    display: block;
+    color: var(--nebula-ice-white);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .coefficient-mobile-subject span {
+    display: block;
+    margin-top: 4px;
+    color: var(--nebula-text-soft);
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .coefficient-mobile-card > .btn {
+    width: 100%;
+    min-height: 38px;
+  }
+}
+
+@media (max-width: 560px) {
+  .classes-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .classes-kpi-grid .kpi-card {
+    padding: 13px 12px;
+  }
+
+  .classes-kpi-grid .kpi-label {
+    font-size: 10px;
+    letter-spacing: 0.35px;
+  }
+
+  .classes-kpi-grid .kpi-value {
+    font-size: 23px;
+  }
+
+  .classes-kpi-grid .kpi-sub {
+    font-size: 10.5px;
+  }
+
+  .classes-kpi-grid .kpi-icon {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 390px) {
+  .classes-tab {
+    flex-basis: 205px;
+    font-size: 12px;
+  }
+
+  .class-mobile-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -4,11 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BIOLAB_VISION 7.0 · NEBULA — CEG de Diabo</title>
-  <link rel="stylesheet" href="/styles/tokens.css?v=nebula_7_1_complete" />
-  <link rel="stylesheet" href="/styles/animations.css?v=nebula_7_1_complete" />
-  <link rel="stylesheet" href="/styles/layout.css?v=nebula_7_1_complete" />
-  <link rel="stylesheet" href="/styles/components.css?v=nebula_7_1_complete" />
-  <link rel="stylesheet" href="/styles/themes.css?v=nebula_7_1_complete" />
+  <link rel="stylesheet" href="/styles/tokens.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/animations.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/layout.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/components.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/themes.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/notes.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/finance.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/viescolaire.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/teachers.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/classes.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/documents.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/settings.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/students.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/dashboard.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/listes.css?v=nebula_7_8_ui11" />
+  <link rel="stylesheet" href="/styles/sync.css?v=nebula_7_8_ui11" />
 </head>
 <body data-surface="hybrid">
   <!-- 1. NEBULA INTRO + ORBITAL LOGO + ENERGY SWEEP -->
@@ -72,26 +83,26 @@
         </div>
 
         <div class="login-body">
-          <div class="login-mode-tabs">
-            <button type="button" class="login-mode-tab active" id="tab-login-standard" onclick="switchLoginTab('standard')">
+          <div class="login-mode-tabs" role="tablist" aria-label="Mode de connexion">
+            <button type="button" class="login-mode-tab active" id="tab-login-standard" role="tab" aria-selected="true" aria-controls="login-pane-standard" onclick="switchLoginTab('standard')">
               🔐 Nom &amp; Mot de passe
             </button>
-            <button type="button" class="login-mode-tab" id="tab-login-prof" onclick="switchLoginTab('code_prof')">
+            <button type="button" class="login-mode-tab" id="tab-login-prof" role="tab" aria-selected="false" aria-controls="login-pane-prof" onclick="switchLoginTab('code_prof')">
               👨‍🏫 Volet Professeur (Codé)
             </button>
           </div>
 
           <!-- ONGLET 1 : CONNEXION STANDARD -->
-          <div id="login-pane-standard">
+          <div id="login-pane-standard" role="tabpanel" aria-labelledby="tab-login-standard">
             <div class="form-group" style="margin-bottom:12px;">
-              <label>Nom d'utilisateur *</label>
-              <input type="text" id="login-identifiant" class="input" list="datalist-noms-utilisateurs" placeholder="Saisissez votre nom d'utilisateur…" autocomplete="off" />
+              <label for="login-identifiant">Nom d'utilisateur *</label>
+              <input type="text" id="login-identifiant" class="input" list="datalist-noms-utilisateurs" placeholder="Saisissez votre nom d'utilisateur…" autocomplete="username" />
               <datalist id="datalist-noms-utilisateurs"></datalist>
             </div>
 
             <div class="form-group" style="margin-bottom:16px;">
-              <label>Mot de passe personnel *</label>
-              <input type="password" id="login-password" class="input" placeholder="••••••••" />
+              <label for="login-password">Mot de passe personnel *</label>
+              <input type="password" id="login-password" class="input" placeholder="••••••••" autocomplete="current-password" />
             </div>
 
             <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11.5px;font-size:14px;" onclick="submitLogin('standard')">
@@ -100,21 +111,21 @@
           </div>
 
           <!-- ONGLET 2 : VOLET PROFESSEUR CODÉ -->
-          <div id="login-pane-prof" style="display:none;">
+          <div id="login-pane-prof" role="tabpanel" aria-labelledby="tab-login-prof" style="display:none;">
             <div class="rule-banner" style="margin-bottom:12px;">
               <strong>👨‍🏫 Accès Codé Professeur :</strong> Saisissez votre <strong>Code personnel</strong> pour accéder directement à vos seules classes, matières et emploi du temps.
             </div>
 
             <div class="form-group" style="margin-bottom:11px;">
-              <label>Votre Nom (optionnel si votre code est unique)</label>
+              <label for="prof-select-nom">Votre Nom (optionnel si votre code est unique)</label>
               <select id="prof-select-nom" class="input">
                 <option value="">— Détection directe par mon Code personnel —</option>
               </select>
             </div>
 
             <div class="form-group" style="margin-bottom:16px;">
-              <label>Code d'accès personnel *</label>
-              <input type="password" id="prof-code-input" class="input" placeholder="••••••" style="font-size:16px;letter-spacing:2px;font-weight:800;" />
+              <label for="prof-code-input">Code d'accès personnel *</label>
+              <input type="password" id="prof-code-input" class="input" placeholder="••••••" autocomplete="current-password" style="font-size:16px;letter-spacing:2px;font-weight:800;" />
             </div>
 
             <button class="btn btn-emerald" style="width:100%;justify-content:center;padding:11.5px;font-size:14px;" onclick="submitLogin('code_prof')">
@@ -122,7 +133,7 @@
             </button>
           </div>
 
-          <div id="login-error" style="display:none;background:rgba(239,68,68,0.18);color:#FCA5A5;border:1px solid rgba(248,113,113,0.45);padding:9px 12px;border-radius:9px;font-size:12.5px;margin-top:12px;font-weight:600;"></div>
+          <div id="login-error" role="alert" aria-live="polite" style="display:none;background:rgba(239,68,68,0.18);color:#FCA5A5;border:1px solid rgba(248,113,113,0.45);padding:9px 12px;border-radius:9px;font-size:12.5px;margin-top:12px;font-weight:600;"></div>
 
           <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
             <input type="file" id="public-pack-file" accept=".biolab,.json" style="display:none;" onchange="handlePublicSchoolPackImport(this)" />
@@ -151,7 +162,7 @@
 
   <!-- 3. POSTE DE PILOTAGE PRINCIPAL BIOLAB NEBULA 7.0 -->
   <div class="app-shell">
-    <aside class="sidebar">
+    <aside class="sidebar" id="app-sidebar" aria-label="Navigation principale">
       <div class="brand-box">
         <div class="brand-identity">
           <div class="brand-crest" onclick="replayBiolabSplash()" title="Rejouer l'animation Nebula Intro">BV</div>
@@ -161,6 +172,7 @@
           </div>
         </div>
         <span class="nebula-local-pill">LOCAL</span>
+        <button type="button" class="mobile-sidebar-close" onclick="closeMobileNavigation()" aria-label="Fermer le menu">×</button>
       </div>
 
       <div class="nebula-workspace-row">
@@ -207,25 +219,36 @@
               <div id="sb-user-role" style="font-size:10.5px;color:#9FB2D4;">Profil selon autorisations</div>
             </div>
           </div>
-          <button type="button" class="nebula-logout-icon-btn" onclick="logoutSession()" title="Déconnexion immédiate">↪</button>
+          <div class="nebula-user-actions">
+            <button type="button" class="nebula-logout-icon-btn nebula-password-btn" onclick="openChangeOwnPasswordModal()" title="Modifier mon mot de passe" aria-label="Modifier mon mot de passe">🔑</button>
+            <button type="button" class="nebula-logout-icon-btn" onclick="logoutSession()" title="Déconnexion immédiate" aria-label="Se déconnecter">↪</button>
+          </div>
         </div>
       </div>
     </aside>
+    <button type="button" class="mobile-nav-backdrop no-print" onclick="closeMobileNavigation()" aria-label="Fermer le menu" tabindex="-1"></button>
 
     <!-- ZONE PRINCIPALE -->
     <div class="main-area">
       <header class="topbar">
-        <div>
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" onclick="toggleMobileNavigation()" aria-label="Ouvrir le menu" aria-controls="app-sidebar" aria-expanded="false">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <div class="topbar-heading">
           <div class="topbar-title" id="page-heading">BIOLAB_VISION · NEBULA 7.0</div>
           <div class="topbar-sub" id="page-subheading">Collège d'Enseignement Général de Diabo</div>
         </div>
 
-        <div class="topbar-right">
+        <div class="topbar-right" id="topbar-actions">
           <div class="global-search-wrap" id="global-search-container">
             <span class="search-icon">🔍</span>
-            <input type="text" id="global-search" placeholder="Recherche globale (élève, classe, matière, reçu…)" autocomplete="off" />
+            <input type="text" id="global-search" placeholder="Recherche globale (élève, classe, matière, reçu…)" autocomplete="off" aria-label="Recherche globale" />
             <div id="global-search-results" class="search-dropdown"></div>
           </div>
+
+          <button type="button" class="btn btn-outline btn-sm top-actions-toggle" id="top-actions-toggle" onclick="toggleMobileTopActions()" aria-expanded="false" aria-controls="topbar-actions">
+            ⋯ Actions
+          </button>
 
           <button type="button" class="btn btn-outline btn-sm" id="top-btn-notifications" onclick="toggleNotificationCenter()" title="Centre de notifications priorisées" style="position:relative;">
             🔔 Alertes
@@ -318,21 +341,28 @@
 
   <div class="toast-box no-print" id="toast"></div>
 
-  <script src="/js/security_v74.js?v=nebula_7_8b"></script>
-  <script src="/app.js?v=nebula_7_8b"></script>
-  <script src="/js/app.js?v=nebula_7_8b"></script>
-  <script src="/js/notifications.js?v=nebula_7_8b"></script>
-  <script src="/js/navigation.js?v=nebula_7_8b"></script>
-  <script src="/js/dashboard.js?v=nebula_7_8b"></script>
-  <script src="/js/students.js?v=nebula_7_8b"></script>
-  <script src="/js/pedagogy.js?v=nebula_7_8b"></script>
-  <script src="/js/finance.js?v=nebula_7_8b"></script>
-  <script src="/js/documents.js?v=nebula_7_8b"></script>
-  <script src="/js/synchronization.js?v=nebula_7_8b"></script>
-  <script src="/js/exams_and_parents.js?v=nebula_7_8b"></script>
-  <script src="/js/system_admin.js?v=nebula_7_8b"></script>
-  <script src="/js/petits_plus.js?v=nebula_7_8b"></script>
-  <script src="/js/pilotage_v78.js?v=nebula_7_8b"></script>
-  <script src="/js/francais_ux_v78.js?v=nebula_7_8b"></script>
+  <script src="/js/security_v74.js?v=nebula_7_8_ui11"></script>
+  <script src="/app.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/app.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/notifications.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/navigation.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/dashboard.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/students.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/students_ui.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/pedagogy.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/finance.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/documents.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/documents_ui.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/synchronization.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/sync_ui.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/listes_ui.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/exams_and_parents.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/system_admin.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/classes.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/petits_plus.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/settings_ui.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/pilotage_v78.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/dashboard_ui.js?v=nebula_7_8_ui11"></script>
+  <script src="/js/francais_ux_v78.js?v=nebula_7_8_ui11"></script>
 </body>
 </html>
