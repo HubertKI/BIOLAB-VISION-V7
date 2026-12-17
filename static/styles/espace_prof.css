@@ -1,0 +1,61 @@
+/* ==========================================================================
+   BIOLAB NEBULA — ESPACE PROFESSEUR · ONGLETS, SALLES ET EMPLOI DU TEMPS
+   Les attributions, les notes saisies et les documents officiels restent inchangés.
+   ========================================================================== */
+
+/* ---------------- ONGLETS DU VOLET PROFESSEUR ---------------- */
+.espace-prof-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.espace-prof-tab {
+  min-height: 40px;
+  white-space: normal;
+}
+
+/* Corrige l'ancien fond blanc qui rendait le texte illisible sur les onglets inactifs. */
+.espace-prof-tab.btn-outline {
+  background: rgba(8, 15, 32, 0.45);
+  color: var(--nebula-ice-white);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.espace-prof-tab.btn-outline:hover {
+  background: rgba(8, 15, 32, 0.65);
+  border-color: #FFFFFF;
+}
+
+.espace-prof-tab-sync:not(.active) {
+  background: #FBBF24 !important;
+  color: #0F2342 !important;
+  border: none !important;
+  font-weight: 800;
+}
+
+.espace-prof-tab-sync:not(.active):hover {
+  background: #F59E0B !important;
+}
+
+/* ---------------- SALLES ATTRIBUÉES ---------------- */
+.prof-room-card:focus-visible {
+  outline: 3px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
+/* ---------------- EMPLOI DU TEMPS HEBDOMADAIRE ---------------- */
+.prof-edt-table {
+  min-width: 880px;
+}
+
+@media (max-width: 700px) {
+  .espace-prof-tab {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .prof-rooms-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

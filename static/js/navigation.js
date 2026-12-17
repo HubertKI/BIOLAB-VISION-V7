@@ -140,6 +140,7 @@ function syncMobileNavigationState() {
   if (typeof centerActiveClassesTab === "function") requestAnimationFrame(centerActiveClassesTab);
   if (typeof centerActiveDocumentsTab === "function") requestAnimationFrame(centerActiveDocumentsTab);
   if (typeof centerActiveSettingsTab === "function") requestAnimationFrame(centerActiveSettingsTab);
+  if (typeof centerActiveEspaceProfTab === "function") requestAnimationFrame(centerActiveEspaceProfTab);
 }
 
 function setMobileNavigation(open) {

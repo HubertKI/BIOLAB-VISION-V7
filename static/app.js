@@ -860,23 +860,21 @@ async function renderEspaceProf(view) {
             Salles tenues : <strong>${affs.length} attribution(s)</strong>
           </div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-sm ${STATE.espaceProfSubtab === 'saisie' ? 'btn-emerald' : 'btn-outline'}" style="${STATE.espaceProfSubtab !== 'saisie' ? 'background:#fff;' : ''}" onclick="STATE.espaceProfSubtab='saisie';renderEspaceProf(document.getElementById('app-view'))">
-            📝 Saisir les notes de mes salles
-          </button>
-          <button class="btn btn-sm ${STATE.espaceProfSubtab === 'edt' ? 'btn-emerald' : 'btn-outline'}" style="${STATE.espaceProfSubtab !== 'edt' ? 'background:#fff;' : ''}" onclick="STATE.espaceProfSubtab='edt';renderEspaceProf(document.getElementById('app-view'))">
-            🗓️ Mon Emploi du Temps (${edt.length})
-          </button>
-          <button class="btn btn-sm ${STATE.espaceProfSubtab === 'stats' ? 'btn-emerald' : 'btn-outline'}" style="${STATE.espaceProfSubtab !== 'stats' ? 'background:#fff;' : ''}" onclick="STATE.espaceProfSubtab='stats';renderEspaceProf(document.getElementById('app-view'))">
-            📊 Statistiques de ma salle
-          </button>
-          <button class="btn btn-sm ${STATE.espaceProfSubtab === 'sync' ? 'btn-emerald' : 'btn-outline'}" style="${STATE.espaceProfSubtab !== 'sync' ? 'background:#fbbf24;color:#0f2342;border:none;font-weight:800;' : ''}" onclick="STATE.espaceProfSubtab='sync';renderEspaceProf(document.getElementById('app-view'))">
-            🔄 Actualiser vers le Collège
-          </button>
+        <div class="espace-prof-tabs" role="tablist" aria-label="Espace professeur" onkeydown="handleEspaceProfTabKeydown(event)">
+          ${[
+            ["saisie", "📝", "Saisir mes notes", "Saisir les notes de mes salles"],
+            ["edt", "🗓️", `Mon EDT (${edt.length})`, "Mon emploi du temps hebdomadaire"],
+            ["stats", "📊", "Statistiques", "Statistiques de ma salle"],
+            ["sync", "🔄", "Actualiser au collège", "Actualiser mon travail vers le collège"],
+          ].map(([id, icon, label, fullLabel]) => {
+            const active = STATE.espaceProfSubtab === id;
+            return `<button type="button" class="btn btn-sm espace-prof-tab ${id === "sync" ? "espace-prof-tab-sync" : ""} ${active ? "btn-emerald active" : "btn-outline"}" id="espace-prof-tab-${id}" data-tab="${id}" role="tab" aria-selected="${active}" aria-controls="espace-prof-panel" aria-label="${esc(fullLabel)}" tabindex="${active ? "0" : "-1"}" onclick="STATE.espaceProfSubtab='${id}';renderEspaceProf(document.getElementById('app-view'))">${icon} ${esc(label)}</button>`;
+          }).join("")}
         </div>
       </div>
     </div>
 
+    <div id="espace-prof-panel" role="tabpanel" aria-labelledby="espace-prof-tab-${esc(STATE.espaceProfSubtab)}">
     ${STATE.espaceProfSubtab === "saisie" ? `
       <div style="margin-bottom:8px;font-weight:800;color:#0f2342;font-size:13.5px;">
         🏫 Sélectionnez l'une de vos salles attribuées (les autres classes de l'établissement sont masquées) :
@@ -885,7 +883,7 @@ async function renderEspaceProf(view) {
         ${affs.map((a) => {
           const isSel = a.classe_id === currentAff.classe_id && a.matiere_id === currentAff.matiere_id;
           return `
-            <div class="prof-room-card ${isSel ? "selected" : ""}" onclick="STATE.selectedClasseId=${a.classe_id};STATE.selectedMatiereId=${a.matiere_id};renderEspaceProf(document.getElementById('app-view'))">
+            <div class="prof-room-card ${isSel ? "selected" : ""}" role="button" tabindex="0" aria-pressed="${isSel}" aria-label="${esc(a.classe_nom)} — ${esc(a.matiere_nom)}" onclick="STATE.selectedClasseId=${a.classe_id};STATE.selectedMatiereId=${a.matiere_id};renderEspaceProf(document.getElementById('app-view'))" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="font-size:19px;font-weight:900;">${esc(a.classe_nom)}</span>
                 <span class="badge" style="background:rgba(255,255,255,0.22);color:#fff;">Coef. ${a.coefficient}</span>
@@ -929,6 +927,7 @@ async function renderEspaceProf(view) {
         <div class="card-body" id="prof-stats-container">Chargement…</div>
       </div>
     ` : renderColleagueHomeSyncCards(prof.nom_complet, "PROFESSEUR")}
+    </div>
   `;
 
   if (STATE.espaceProfSubtab === "saisie") {
