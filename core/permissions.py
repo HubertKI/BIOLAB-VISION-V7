@@ -88,6 +88,7 @@ API_RBAC_MATRIX = {
     "/api/notes/saisie": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
     "/api/fiche_classe": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
     "/api/bulletins": ("DIRECTEUR", "CENSEUR"),
+    "/api/bulletins_etablissement": ("DIRECTEUR", "CENSEUR"),
     "/api/trimestre_verrou": ("DIRECTEUR", "CENSEUR"),
     "/api/nebula/controle_pedagogique": ("DIRECTEUR", "CENSEUR"),
     "/api/nebula/statistiques_pedagogiques": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),

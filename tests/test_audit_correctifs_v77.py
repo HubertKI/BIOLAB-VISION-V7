@@ -360,6 +360,26 @@ class TestCorrectifsHTTP(unittest.TestCase):
         c, j = self.req("POST", "/api/import/eleves_xlsx_apercu", {"filename": "x.csv", "content_b64": b64}, jar=self.jar_int)
         self.assertEqual(c, 403, j)
 
+    def test_14d_bulletins_de_tout_letablissement(self):
+        c, j = self.req("GET", "/api/bulletins_etablissement?trimestre=1")
+        self.assertEqual(c, 200, j)
+        self.assertGreater(j["total_classes"], 0)
+        self.assertGreater(j["total_eleves"], 0)
+        self.assertEqual(sum(len(cl["bulletins"]) for cl in j["classes"]), j["total_eleves"])
+        # Même calcul que l'impression par classe (compute_class_bulletins réutilisé à l'identique)
+        premiere = j["classes"][0]
+        c2, ref = self.req("GET", f"/api/bulletins?classe_id={premiere['classe']['id']}&trimestre=1")
+        self.assertEqual(c2, 200, ref)
+        self.assertEqual(premiere["bulletins"], ref["bulletins"])
+        self.assertEqual(premiere["stats_classe"], ref["stats_classe"])
+        # Structure exploitable par l'impression (buildSingleBulletinHtml attend classe + eleve)
+        un_bulletin = premiere["bulletins"][0]
+        self.assertIn("eleve", un_bulletin)
+        self.assertIn("matricule", un_bulletin["eleve"])
+        # Rôles non autorisés
+        c3, j3 = self.req("GET", "/api/bulletins_etablissement?trimestre=1", jar=self.jar_int)
+        self.assertEqual(c3, 403, j3)
+
     def test_15_export_excel_nom_formule(self):
         c, j = self.req("PUT", f"/api/eleves/{self.eid}", dict(self.eleves[0], nom="=1+1", prenom="Test"))
         if c != 200:

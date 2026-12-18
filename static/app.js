@@ -3208,6 +3208,7 @@ async function renderBulletinsClasseTab(container, cid, trim) {
             : `<button type="button" class="btn btn-danger-soft" onclick="toggleTrimestreVerrou(${cid}, ${trim}, true)">🔒 Clôturer ce trimestre</button>`
         ) : ""}
         <button type="button" class="btn btn-outline" onclick="previewPVConseilClasse()">📋 Procès-Verbal du Conseil</button>
+        <button type="button" class="btn btn-outline" onclick="previewBulletinsEtablissement()">🏫 Tout l'établissement</button>
         <button type="button" class="btn btn-emerald" onclick="previewBulletinsClasse(null)">🖨️ Imprimer les ${data.bulletins.length} bulletins</button>
       </div>
     </div>
@@ -3382,6 +3383,29 @@ function previewBulletinsClasse(onlyEleveId = null) {
     : `Lot complet des Bulletins — ${data.classe.nom} (${list.length} élèves)`;
   document.getElementById("print-modal-body").innerHTML = list
     .map((b) => buildSingleBulletinHtml(b, data.classe, data.stats_classe, data.trimestre, data.parametres))
+    .join("");
+  document.getElementById("print-modal").classList.add("open");
+}
+
+async function previewBulletinsEtablissement() {
+  const trim = getActiveTrimestre();
+  const trimLabel = trim === 1 ? "1er trimestre" : `${trim}e trimestre`;
+  let data;
+  try {
+    data = await api(`/api/bulletins_etablissement?trimestre=${trim}`);
+  } catch (err) {
+    return showToast(err.message, true);
+  }
+  if (!data.total_eleves) {
+    return showToast(`Aucun bulletin calculable pour le ${trimLabel} dans l'établissement.`, true);
+  }
+  const confirmMsg = `Générer les bulletins de tout l'établissement — ${trimLabel}\n\n`
+    + `${data.total_eleves} élève(s) dans ${data.total_classes} classe(s) : environ ${data.total_eleves} page(s) A4.\n\n`
+    + `Continuer ?`;
+  if (!confirm(confirmMsg)) return;
+  document.getElementById("print-modal-title").textContent = `Bulletins de tout l'établissement — ${trimLabel} (${data.total_eleves} élèves · ${data.total_classes} classes)`;
+  document.getElementById("print-modal-body").innerHTML = data.classes
+    .map((cl) => cl.bulletins.map((b) => buildSingleBulletinHtml(b, cl.classe, cl.stats_classe, data.trimestre, cl.parametres)).join(""))
     .join("");
   document.getElementById("print-modal").classList.add("open");
 }

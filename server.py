@@ -3018,6 +3018,30 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             self._send_json({"ok": True, **res})
             return
 
+        if path == "/api/bulletins_etablissement":
+            # Regroupe en lecture seule les bulletins déjà calculés par compute_class_bulletins
+            # (même fonction, mêmes règles que l'impression par classe) pour tout l'établissement.
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR")):
+                return
+            trim = int(qs.get("trimestre", ["1"])[0])
+            cur.execute("SELECT id FROM classes ORDER BY ordre ASC")
+            classes_out = []
+            total_eleves = 0
+            for row in cur.fetchall():
+                res_cl = compute_class_bulletins(conn, row["id"], trim)
+                if not res_cl or not res_cl.get("bulletins"):
+                    continue
+                classes_out.append(res_cl)
+                total_eleves += len(res_cl["bulletins"])
+            self._send_json({
+                "ok": True,
+                "trimestre": trim,
+                "classes": classes_out,
+                "total_classes": len(classes_out),
+                "total_eleves": total_eleves,
+            })
+            return
+
         if path == "/api/vie_scolaire":
             if not self._require_roles(user, ("DIRECTEUR", "CENSEUR")):
                 return
