@@ -569,6 +569,109 @@ button:disabled {
 }
 .search-hit:hover { background: rgba(37, 99, 235, 0.24); }
 
+/* ---------------- APERÇU D'IMPORT EXCEL (ÉLÈVES) ---------------- */
+.import-preview-banner {
+  padding: 10px 13px;
+  margin-bottom: 12px;
+  border-radius: 9px;
+  background: rgba(37, 99, 235, 0.14);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  color: var(--nebula-ice-white);
+  font-size: 13px;
+}
+
+.import-preview.is-confirmed .import-preview-banner {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+.import-preview-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 9px;
+  margin-bottom: 14px;
+}
+
+.import-preview-counts > div {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(8, 15, 32, 0.5);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  text-align: center;
+}
+
+.import-preview-counts strong {
+  display: block;
+  font-size: 20px;
+  color: var(--nebula-ice-white);
+}
+
+.import-preview-counts span {
+  font-size: 10.5px;
+  color: var(--nebula-text-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.import-preview-counts .is-valide strong { color: var(--nebula-neon-emerald); }
+.import-preview-counts .is-doublon strong,
+.import-preview-counts .is-avertissement strong { color: #FCD34D; }
+.import-preview-counts .is-erreur strong { color: #FCA5A5; }
+
+.import-preview-table-wrap {
+  max-height: 320px;
+  overflow-y: auto;
+  border-radius: 10px;
+}
+
+.import-preview-table {
+  font-size: 12px;
+}
+
+.import-preview-table tr.row-doublon td,
+.import-preview-table tr.row-erreur td {
+  opacity: 0.82;
+}
+
+.import-preview-matricule {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--nebula-text-dim);
+}
+
+body[data-surface="hybrid"] .import-preview-matricule {
+  color: #64748B;
+}
+
+.import-preview-more,
+.import-preview-empty {
+  margin-top: 8px;
+  color: var(--nebula-text-soft);
+  font-size: 11.5px;
+  text-align: center;
+}
+
+.import-preview-note {
+  margin-top: 10px;
+  color: var(--nebula-text-dim);
+  font-size: 11px;
+  font-style: italic;
+}
+
+@media (max-width: 700px) {
+  .import-preview-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .import-preview-table-wrap {
+    max-height: 260px;
+  }
+
+  .import-preview-table {
+    min-width: 560px;
+  }
+}
+
 /* ---------------- DOCUMENTS OFFICIELS A4 IMPRIMABLES (100% BLANC OFFICIEL) ---------------- */
 .official-sheet,
 .official-sheet * {

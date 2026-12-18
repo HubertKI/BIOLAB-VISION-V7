@@ -1799,12 +1799,70 @@ function openImportExcelModal() {
   `;
   document.getElementById("form-modal-footer").innerHTML = `
     <button class="btn btn-outline" onclick="closeFormModal()">Fermer</button>
-    <button class="btn btn-emerald" id="btn-run-import" onclick="submitImportExcel()">📥 Lancer l'importation</button>
+    <button class="btn btn-primary" id="btn-preview-import" onclick="previewImportExcel()">👁️ Aperçu avant import</button>
+    <button class="btn btn-emerald" id="btn-run-import" onclick="submitImportExcel()" disabled title="Faites d'abord un aperçu">📥 Confirmer l'import</button>
   `;
   document.getElementById("form-modal").classList.add("open");
+  window._pendingImportPayload = null;
+  const invalidate = () => {
+    window._pendingImportPayload = null;
+    const btn = document.getElementById("btn-run-import");
+    if (btn) { btn.disabled = true; btn.title = "Faites d'abord un aperçu"; btn.textContent = "📥 Confirmer l'import"; }
+    const box = document.getElementById("imp-result-box");
+    if (box) box.innerHTML = "";
+  };
+  document.getElementById("imp-xlsx-file")?.addEventListener("change", invalidate);
+  document.getElementById("imp-default-classe")?.addEventListener("change", invalidate);
 }
 
-function submitImportExcel() {
+function readImportFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      resolve(dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl);
+    };
+    reader.onerror = () => reject(new Error("Lecture du fichier impossible."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function importResumeHtml(res, { confirmed }) {
+  const r = res.resume || { valides: res.imported, doublons: 0, erreurs: 0, total_lignes: res.imported + res.skipped };
+  const rows = res.lignes || [];
+  const toShow = rows.slice(0, 80);
+  const statusBadge = (s) => s === "valide" ? `<span class="badge badge-green">Valide</span>` : s === "doublon" ? `<span class="badge badge-amber">Doublon</span>` : `<span class="badge badge-red">Erreur</span>`;
+  return `
+    <div class="import-preview ${confirmed ? "is-confirmed" : ""}">
+      <div class="import-preview-banner">${confirmed ? `✅ <strong>${res.imported} élève(s) importé(s) avec succès.</strong>` : `👁️ <strong>Aperçu avant import</strong> — rien n'a encore été enregistré.`}</div>
+      <div class="import-preview-counts">
+        <div class="is-valide"><strong>${r.valides}</strong><span>Ligne(s) valide(s)</span></div>
+        <div class="is-doublon"><strong>${r.doublons}</strong><span>Doublon(s)</span></div>
+        <div class="is-erreur"><strong>${r.erreurs}</strong><span>Erreur(s)</span></div>
+        ${res.nb_avertissements ? `<div class="is-avertissement"><strong>${res.nb_avertissements}</strong><span>Avertissement(s)</span></div>` : ""}
+      </div>
+      ${toShow.length ? `
+        <div class="import-preview-table-wrap">
+          <table class="data-table import-preview-table">
+            <thead><tr><th>Ligne</th><th>Nom &amp; prénom</th><th>Classe / Matricule prévu</th><th>Statut</th><th>Remarque</th></tr></thead>
+            <tbody>${toShow.map((l) => `
+              <tr class="row-${esc(l.statut)}">
+                <td>${l.ligne}</td>
+                <td>${esc(l.nom)} ${esc(l.prenom)}</td>
+                <td>${l.statut === "valide" ? `${esc(l.classe || "")}<div class="import-preview-matricule">${esc(l.matricule || "")}</div>` : "—"}</td>
+                <td>${statusBadge(l.statut)}</td>
+                <td>${esc(l.message || "")}</td>
+              </tr>`).join("")}</tbody>
+          </table>
+        </div>
+        ${rows.length > toShow.length ? `<div class="import-preview-more">… et ${rows.length - toShow.length} ligne(s) supplémentaire(s).</div>` : ""}
+      ` : `<p class="import-preview-empty">Aucune ligne détectée dans le fichier.</p>`}
+      ${!confirmed && r.valides > 0 ? `<div class="import-preview-note">Les matricules affichés sont indicatifs : ils seront confirmés à l'enregistrement.</div>` : ""}
+    </div>
+  `;
+}
+
+async function previewImportExcel() {
   const fileInp = document.getElementById("imp-xlsx-file");
   const file = fileInp?.files?.[0];
   if (!file) {
@@ -1812,36 +1870,59 @@ function submitImportExcel() {
     return;
   }
   const defaultClasseId = Number(document.getElementById("imp-default-classe").value);
+  const btn = document.getElementById("btn-preview-import");
+  const runBtn = document.getElementById("btn-run-import");
+  btn.disabled = true;
+  btn.textContent = "Analyse en cours…";
+  try {
+    const b64 = await readImportFileAsBase64(file);
+    const res = await api("/api/import/eleves_xlsx_apercu", {
+      method: "POST",
+      body: { filename: file.name, content_b64: b64, default_classe_id: defaultClasseId },
+    });
+    document.getElementById("imp-result-box").innerHTML = importResumeHtml(res, { confirmed: false });
+    window._pendingImportPayload = { filename: file.name, content_b64: b64, default_classe_id: defaultClasseId };
+    const valides = res.resume?.valides ?? res.imported;
+    if (valides > 0) {
+      runBtn.disabled = false;
+      runBtn.title = "";
+      runBtn.textContent = `📥 Confirmer l'import (${valides} élève${valides > 1 ? "s" : ""})`;
+    } else {
+      runBtn.disabled = true;
+      runBtn.title = "Aucune ligne valide à importer";
+      runBtn.textContent = "📥 Confirmer l'import";
+    }
+  } catch (err) {
+    showToast(err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "👁️ Aperçu avant import";
+  }
+}
+
+async function submitImportExcel() {
+  const payload = window._pendingImportPayload;
+  if (!payload) {
+    showToast("Faites d'abord un aperçu avant de confirmer l'import.", true);
+    return;
+  }
   const btn = document.getElementById("btn-run-import");
   btn.disabled = true;
   btn.textContent = "Importation en cours…";
-
-  const reader = new FileReader();
-  reader.onload = async () => {
-    try {
-      const dataUrl = String(reader.result || "");
-      const b64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
-      const res = await api("/api/import/eleves_xlsx", {
-        method: "POST",
-        body: { filename: file.name, content_b64: b64, default_classe_id: defaultClasseId },
-      });
-      await bootstrapApp();
-      document.getElementById("imp-result-box").innerHTML = `
-        <div style="background:#ecfdf5;border:1px solid #a7f3d0;padding:12px;border-radius:8px;color:#065f46;font-size:13px;">
-          ✅ <strong>${res.imported} élève(s) importé(s) avec succès !</strong> (${res.skipped} ligne(s) ignorée(s)${res.nb_avertissements ? `, <strong style="color:#b45309;">${res.nb_avertissements} avertissement(s) à vérifier</strong>` : ""}).
-          ${res.details?.length ? `<ul style="margin:6px 0 0 18px;font-size:12px;">${res.details.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
-        </div>
-      `;
-      showToast(`${res.imported} élève(s) importé(s) !`);
-      renderCurrentPage();
-    } catch (err) {
-      showToast(err.message, true);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "📥 Lancer l'importation";
-    }
-  };
-  reader.readAsDataURL(file);
+  try {
+    const res = await api("/api/import/eleves_xlsx", { method: "POST", body: payload });
+    await bootstrapApp();
+    document.getElementById("imp-result-box").innerHTML = importResumeHtml(res, { confirmed: true });
+    showToast(`${res.imported} élève(s) importé(s) !`);
+    window._pendingImportPayload = null;
+    btn.textContent = "📥 Confirmer l'import";
+    btn.title = "Faites d'abord un aperçu";
+    renderCurrentPage();
+  } catch (err) {
+    showToast(err.message, true);
+    btn.disabled = false;
+    btn.textContent = "📥 Confirmer l'import";
+  }
 }
 
 function openArchiverEleveModal(eleveId) {

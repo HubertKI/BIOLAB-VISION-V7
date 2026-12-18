@@ -319,6 +319,47 @@ class TestCorrectifsHTTP(unittest.TestCase):
         self.assertEqual(len(mats), 3)
         self.assertTrue(all(int(m.rsplit("-", 1)[1]) > 950 for m in mats), mats)
 
+    def test_14b_apercu_import_sans_ecriture(self):
+        with self._db() as db:
+            cname = db.execute("SELECT nom FROM classes ORDER BY ordre LIMIT 1").fetchone()[0]
+            count_avant = db.execute("SELECT COUNT(*) FROM eleves").fetchone()[0]
+        rows = [["APERCU", "Test1", "M", "12/05/2013", "Diabo", cname, ""],
+                ["APERCU", "Test1", "M", "12/05/2013", "Diabo", cname, ""],   # doublon interne au fichier
+                ["SANSNOM", "", "F", "", "", cname, ""]]                     # prénom manquant -> erreur
+        txt = "Nom;Prénom;Sexe;Date de naissance;Lieu;Classe;IUE\n" + "\n".join(";".join(r) for r in rows)
+        b64 = base64.b64encode(txt.encode("utf-8")).decode()
+        c, j = self.req("POST", "/api/import/eleves_xlsx_apercu", {"filename": "apercu.csv", "content_b64": b64})
+        self.assertEqual(c, 200, j)
+        self.assertTrue(j.get("dry_run"))
+        self.assertEqual(j["resume"], {"valides": 1, "doublons": 1, "erreurs": 1, "total_lignes": 3})
+        self.assertEqual(len(j["lignes"]), 3)
+        statuts = {l["ligne"]: l["statut"] for l in j["lignes"]}
+        self.assertEqual(statuts[2], "valide")
+        self.assertEqual(statuts[3], "doublon")
+        self.assertEqual(statuts[4], "erreur")
+        self.assertTrue(j["lignes"][0]["matricule"])
+        # Rien n'est écrit par l'aperçu
+        with self._db() as db:
+            count_apres = db.execute("SELECT COUNT(*) FROM eleves").fetchone()[0]
+        self.assertEqual(count_avant, count_apres, "L'aperçu ne doit écrire aucune ligne dans la base.")
+        # Un second aperçu du même fichier donne exactement le même résultat (lecture seule, reproductible)
+        c2, j2 = self.req("POST", "/api/import/eleves_xlsx_apercu", {"filename": "apercu.csv", "content_b64": b64})
+        self.assertEqual(j2["resume"], j["resume"])
+        # L'import réel confirme ensuite le même nombre de lignes valides que l'aperçu annonçait
+        c3, j3 = self._import(rows)
+        self.assertEqual(c3, 200, j3)
+        self.assertEqual(j3["imported"], 1)
+        self.assertEqual(j3["skipped"], 2)
+        with self._db() as db:
+            count_final = db.execute("SELECT COUNT(*) FROM eleves").fetchone()[0]
+        self.assertEqual(count_final, count_avant + 1)
+
+    def test_14c_apercu_refuse_a_lintendant(self):
+        txt = "Nom;Prénom;Sexe;Date de naissance;Lieu;Classe;IUE\nTEST;Refus;M;;;;"
+        b64 = base64.b64encode(txt.encode("utf-8")).decode()
+        c, j = self.req("POST", "/api/import/eleves_xlsx_apercu", {"filename": "x.csv", "content_b64": b64}, jar=self.jar_int)
+        self.assertEqual(c, 403, j)
+
     def test_15_export_excel_nom_formule(self):
         c, j = self.req("PUT", f"/api/eleves/{self.eid}", dict(self.eleves[0], nom="=1+1", prenom="Test"))
         if c != 200:

@@ -107,6 +107,7 @@ API_RBAC_MATRIX = {
     "/api/export/modele_import_eleves.xlsx": ("DIRECTEUR", "CENSEUR"),
     "/api/export/modele_rentree_complet.xlsx": ("DIRECTEUR", "CENSEUR"),
     "/api/import/eleves_xlsx": ("DIRECTEUR", "CENSEUR"),
+    "/api/import/eleves_xlsx_apercu": ("DIRECTEUR", "CENSEUR"),
     # Synchronisation
     "/api/sync/infos": ALL_ROLES,
     "/api/sync/export_travail": ALL_ROLES,

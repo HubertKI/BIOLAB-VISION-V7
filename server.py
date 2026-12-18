@@ -769,7 +769,7 @@ def normalize_class_key(s):
     return " ".join(txt.split())
 
 
-def import_eleves_from_spreadsheet(conn, filename, raw_bytes, default_classe_id, actor_name):
+def import_eleves_from_spreadsheet(conn, filename, raw_bytes, default_classe_id, actor_name, dry_run=False):
     params = get_params_dict(conn)
     annee_debut = params.get("annee_scolaire", "2026-2027")[:4]
     catalogue = params.get("catalogue_frais_annexes_parsed", [])
@@ -849,6 +849,7 @@ def import_eleves_from_spreadsheet(conn, filename, raw_bytes, default_classe_id,
     skipped = 0
     notes_import = []
     avertissements = []
+    lignes_detail = []
     today_str = datetime.now().strftime("%Y-%m-%d")
 
     for r_idx, row in enumerate(rows_data[1:], start=2):
@@ -859,23 +860,28 @@ def import_eleves_from_spreadsheet(conn, filename, raw_bytes, default_classe_id,
         if not nom or not prenom:
             skipped += 1
             notes_import.append(f"Ligne {r_idx} ignorée (Nom ou Prénom manquant).")
+            lignes_detail.append({"ligne": r_idx, "nom": nom, "prenom": prenom, "statut": "erreur", "message": "Nom ou prénom manquant"})
             continue
 
         iue_val = cell_str(row, col_iue)
         if iue_val and iue_val.upper() in existing_iues:
             skipped += 1
             notes_import.append(f"Ligne {r_idx} ignorée (IUE {iue_val} déjà présent).")
+            lignes_detail.append({"ligne": r_idx, "nom": nom, "prenom": prenom, "statut": "doublon", "message": f"IUE {iue_val} déjà présent"})
             continue
 
         dnaiss_raw = cell_str(row, col_dnaiss, "")
         dnaiss = _normalize_import_date(dnaiss_raw)
+        ligne_avertissements = []
         if dnaiss_raw and not dnaiss:
+            ligne_avertissements.append(f"date de naissance illisible « {dnaiss_raw} »")
             avertissements.append(f"Ligne {r_idx} ({nom} {prenom}) : date de naissance illisible « {dnaiss_raw} » — laissée vide, à compléter.")
 
         ident_key = _student_identity_key(nom, prenom, dnaiss)
         if not iue_val and ident_key in existing_keys:
             skipped += 1
             notes_import.append(f"Ligne {r_idx} ignorée ({nom} {prenom}{' né(e) le ' + dnaiss if dnaiss else ''} : élève déjà inscrit, doublon probable).")
+            lignes_detail.append({"ligne": r_idx, "nom": nom, "prenom": prenom, "statut": "doublon", "message": "Élève déjà inscrit ou en doublon dans le fichier"})
             continue
 
         raw_cl = cell_str(row, col_classe)
@@ -885,8 +891,10 @@ def import_eleves_from_spreadsheet(conn, filename, raw_bytes, default_classe_id,
             if not fallback_cl:
                 fallback_cl = classes_rows[0]
             if raw_cl:
+                ligne_avertissements.append(f"classe inconnue « {raw_cl} », placé(e) en {fallback_cl['nom']}")
                 avertissements.append(f"Ligne {r_idx} ({nom} {prenom}) : classe inconnue « {raw_cl} » — élève placé en {fallback_cl['nom']}, à vérifier.")
             else:
+                ligne_avertissements.append(f"classe non renseignée, placé(e) en {fallback_cl['nom']}")
                 avertissements.append(f"Ligne {r_idx} ({nom} {prenom}) : classe non renseignée — élève placé en {fallback_cl['nom']}.")
             target_cl = fallback_cl
 
@@ -919,44 +927,58 @@ def import_eleves_from_spreadsheet(conn, filename, raw_bytes, default_classe_id,
 
         matricule = caisse_mod.next_matricule(conn, annee_debut, reserved_matricules)
 
-        cur.execute(
-            """INSERT INTO eleves (
-                matricule, iue, nom, prenom, sexe, date_naissance, lieu_naissance, classe_id,
-                statut_pedagogique, regime_tarifaire, est_edi, parent_nom, parent_telephone,
-                parent_localite, date_inscription, frais_scolarite_du, frais_annexes_json, total_frais_du
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (
-                matricule,
-                iue_val,
-                nom,
-                prenom,
-                sexe,
-                dnaiss,
-                lieu,
-                target_cl["id"],
-                statut_peda,
-                regime,
-                est_edi,
-                cell_str(row, col_parent, ""),
-                cell_str(row, col_tel, ""),
-                cell_str(row, col_loc, "Diabo") or "Diabo",
-                today_str,
-                frais_scol,
-                json.dumps(annexes_el, ensure_ascii=False),
-                total_du,
-            ),
-        )
+        if not dry_run:
+            cur.execute(
+                """INSERT INTO eleves (
+                    matricule, iue, nom, prenom, sexe, date_naissance, lieu_naissance, classe_id,
+                    statut_pedagogique, regime_tarifaire, est_edi, parent_nom, parent_telephone,
+                    parent_localite, date_inscription, frais_scolarite_du, frais_annexes_json, total_frais_du
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    matricule,
+                    iue_val,
+                    nom,
+                    prenom,
+                    sexe,
+                    dnaiss,
+                    lieu,
+                    target_cl["id"],
+                    statut_peda,
+                    regime,
+                    est_edi,
+                    cell_str(row, col_parent, ""),
+                    cell_str(row, col_tel, ""),
+                    cell_str(row, col_loc, "Diabo") or "Diabo",
+                    today_str,
+                    frais_scol,
+                    json.dumps(annexes_el, ensure_ascii=False),
+                    total_du,
+                ),
+            )
         if iue_val:
             existing_iues.add(iue_val.upper())
         existing_keys.add(ident_key)
         imported += 1
+        lignes_detail.append({
+            "ligne": r_idx, "nom": nom, "prenom": prenom, "classe": target_cl["nom"],
+            "matricule": matricule, "statut": "valide",
+            "message": "; ".join(ligne_avertissements),
+        })
 
-    log_audit(conn, actor_name, "IMPORT_EXCEL_ELEVES",
-              f"Importation fichier '{filename}' : {imported} élève(s) inscrit(s), {skipped} ignoré(s), {len(avertissements)} avertissement(s).")
-    conn.commit()
+    if not dry_run:
+        log_audit(conn, actor_name, "IMPORT_EXCEL_ELEVES",
+                  f"Importation fichier '{filename}' : {imported} élève(s) inscrit(s), {skipped} ignoré(s), {len(avertissements)} avertissement(s).")
+        conn.commit()
+
+    nb_valides = sum(1 for l in lignes_detail if l["statut"] == "valide")
+    nb_doublons = sum(1 for l in lignes_detail if l["statut"] == "doublon")
+    nb_erreurs = sum(1 for l in lignes_detail if l["statut"] == "erreur")
     return {"imported": imported, "skipped": skipped, "avertissements": avertissements[:200],
             "nb_avertissements": len(avertissements),
-            "details": (notes_import + avertissements)[:60]}
+            "details": (notes_import + avertissements)[:60],
+            "lignes": lignes_detail[:500],
+            "resume": {"valides": nb_valides, "doublons": nb_doublons, "erreurs": nb_erreurs, "total_lignes": len(lignes_detail)},
+            "dry_run": dry_run}
 
 
 def _student_identity_key(nom, prenom, date_naissance):
@@ -3435,6 +3457,21 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             raw_bytes = base64.b64decode(b64)
             self._hold_numbering_lock()  # v7.7 : matricules attribués sous verrou
             res = import_eleves_from_spreadsheet(conn, filename, raw_bytes, default_cid, actor)
+            self._send_json({"ok": True, **res})
+            return
+
+        if path == "/api/import/eleves_xlsx_apercu":
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR")):
+                return
+            b64 = body.get("content_b64", "")
+            filename = body.get("filename", "import.xlsx")
+            default_cid = body.get("default_classe_id")
+            if not b64:
+                self._send_json({"ok": False, "error": "Aucun fichier transmis."}, status=400)
+                return
+            raw_bytes = base64.b64decode(b64)
+            # Aperçu en lecture seule : aucune ligne n'est écrite, aucun verrou de numérotation requis.
+            res = import_eleves_from_spreadsheet(conn, filename, raw_bytes, default_cid, actor, dry_run=True)
             self._send_json({"ok": True, **res})
             return
 
