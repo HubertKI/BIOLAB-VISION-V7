@@ -26,6 +26,7 @@ window.BIOLAB_NEBULA_ARCHITECTURE = {
     "js/classes.js",
     "js/pedagogy.js",
     "js/finance.js",
+    "js/finance_ui.js",
     "js/documents.js",
     "js/documents_ui.js",
     "js/synchronization.js",
