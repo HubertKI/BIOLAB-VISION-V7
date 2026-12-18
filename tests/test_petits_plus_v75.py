@@ -241,6 +241,35 @@ class TestPetitsPlusHTTP(unittest.TestCase):
                                                           "jour": "Samedi", "creneau": "08h55 - 09h55", "ordre_creneau": 3})
         self.assertEqual(c, 200, j)
 
+    def test_05b_conflit_salle(self):
+        # v7.9 : une salle partagée (ex. salle informatique) occupée au même créneau par un AUTRE
+        # professeur et une AUTRE classe doit être refusée, même sans conflit de professeur ni de classe.
+        ens_id = self.ens_id
+        c, ens = self.req("GET", "/api/enseignants")
+        prof = next(p for p in ens["enseignants"] if p["id"] == ens_id)
+        ct = prof["classes_tenues"][0]
+        autre = next(p for p in ens["enseignants"] if p["id"] != ens_id and p["classes_tenues"])
+        autre_ct = next(x for x in autre["classes_tenues"] if x["classe_id"] != ct["classe_id"])
+        salle_partagee = "Salle Informatique Test"
+
+        c, j = self.req("POST", "/api/emplois_du_temps", {
+            "enseignant_id": ens_id, "classe_id": ct["classe_id"], "matiere_id": ct["matiere_id"],
+            "jour": "Vendredi", "creneau": "07h00 - 07h55", "ordre_creneau": 1, "salle": salle_partagee})
+        self.assertEqual(c, 200, j)
+
+        # Autre professeur, autre classe, même créneau et MÊME salle : conflit de salle détecté
+        c, j = self.req("POST", "/api/emplois_du_temps", {
+            "enseignant_id": autre["id"], "classe_id": autre_ct["classe_id"], "matiere_id": autre_ct["matiere_id"],
+            "jour": "Vendredi", "creneau": "07h00 - 07h55", "ordre_creneau": 1, "salle": salle_partagee})
+        self.assertEqual(c, 400, j)
+        self.assertIn("Salle", j.get("error", ""))
+
+        # Même professeur, même classe, même créneau, mais dans SA PROPRE salle : aucun conflit
+        c, j = self.req("POST", "/api/emplois_du_temps", {
+            "enseignant_id": autre["id"], "classe_id": autre_ct["classe_id"], "matiere_id": autre_ct["matiere_id"],
+            "jour": "Vendredi", "creneau": "07h00 - 07h55", "ordre_creneau": 1})
+        self.assertEqual(c, 200, j)  # sans salle partagée, deux cours simultanés dans des classes différentes restent permis
+
     def test_06_suivi_et_fiche_b(self):
         ens_id = self.ens_id
         for ev in ({"type_evenement": "ABSENCE", "heures": 2, "motif": "Maladie (certificat médical)", "justifiee": True},

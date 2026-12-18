@@ -650,23 +650,39 @@ def validate_creneaux(lst):
     return out
 
 
-def find_edt_conflict(conn, jour, creneau, ens_id, classe_id, exclude_id=0):
-    """Détection de chevauchement réel (et non plus seulement d'égalité stricte des libellés)."""
+def find_edt_conflict(conn, jour, creneau, ens_id, classe_id, salle="", exclude_id=0):
+    """
+    Détection de chevauchement réel (et non plus seulement d'égalité stricte des libellés) :
+    même professeur, même classe, OU même salle déjà occupée par un autre prof/une autre classe.
+    Le dict retourné porte "type_conflit" ("horaire" pour prof/classe, "salle" pour une salle
+    partagée) afin que l'appelant puisse formuler un message précis.
+    """
     rng = parse_slot_range(creneau)
+    salle_norm = str(salle or "").strip()
     rows = conn.execute(
-        """SELECT edt.id, edt.creneau, e.nom_complet, c.nom AS classe_nom
+        """SELECT edt.id, edt.creneau, edt.salle, edt.enseignant_id, edt.classe_id,
+                  e.nom_complet, c.nom AS classe_nom
            FROM emplois_du_temps edt
            JOIN enseignants e ON e.id = edt.enseignant_id
            JOIN classes c ON c.id = edt.classe_id
-           WHERE edt.jour = ? AND (edt.enseignant_id = ? OR edt.classe_id = ?) AND edt.id != ?""",
-        (jour, int(ens_id), int(classe_id), int(exclude_id or 0)),
+           WHERE edt.jour = ? AND edt.id != ?
+             AND (edt.enseignant_id = ? OR edt.classe_id = ?
+                  OR (? != '' AND edt.salle != '' AND LOWER(edt.salle) = LOWER(?)))""",
+        (jour, int(exclude_id or 0), int(ens_id), int(classe_id), salle_norm, salle_norm),
     ).fetchall()
     for r in rows:
-        if r["creneau"] == creneau:
-            return dict(r)
-        r2 = parse_slot_range(r["creneau"])
-        if rng and r2 and ranges_overlap(rng, r2):
-            return dict(r)
+        overlap = r["creneau"] == creneau
+        if not overlap:
+            r2 = parse_slot_range(r["creneau"])
+            overlap = bool(rng and r2 and ranges_overlap(rng, r2))
+        if not overlap:
+            continue
+        d = dict(r)
+        same_prof = int(r["enseignant_id"]) == int(ens_id)
+        same_classe = int(r["classe_id"]) == int(classe_id)
+        same_salle = bool(salle_norm) and bool(r["salle"]) and r["salle"].strip().lower() == salle_norm.lower()
+        d["type_conflit"] = "salle" if (same_salle and not same_prof and not same_classe) else "horaire"
+        return d
     return None
 
 

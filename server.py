@@ -3700,14 +3700,17 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
                 cr = cur.fetchone()
                 salle = cr["salle"] if cr else ""
 
-            # Vérifier conflit : le même professeur ou la même classe déjà occupé(e) à ce créneau exact
+            # Vérifier conflit : le même professeur, la même classe, ou la même salle déjà occupée
             # v7.5 : détection des chevauchements horaires réels (créneaux simples ou doubles)
-            conflit = pp.find_edt_conflict(conn, jour, creneau, ens_id, cid)
+            # v7.9 : la salle est désormais vérifiée (ex. salle informatique partagée entre classes)
+            conflit = pp.find_edt_conflict(conn, jour, creneau, ens_id, cid, salle=salle)
             if conflit:
-                self._send_json(
-                    {"ok": False, "error": f"Conflit d'horaire détecté le {jour} ({creneau}) : {conflit['nom_complet']} en {conflit['classe_nom']}."},
-                    status=400,
-                )
+                if conflit["type_conflit"] == "salle":
+                    msg = (f"Salle « {salle} » déjà occupée le {jour} ({creneau}) par "
+                           f"{conflit['nom_complet']} ({conflit['classe_nom']}).")
+                else:
+                    msg = f"Conflit d'horaire détecté le {jour} ({creneau}) : {conflit['nom_complet']} en {conflit['classe_nom']}."
+                self._send_json({"ok": False, "error": msg}, status=400)
                 return
 
             cur.execute(
