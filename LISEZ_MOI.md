@@ -100,6 +100,8 @@ Chaque point du document a été comparé au logiciel. Les points déjà corrig�
 > **Préparer un pack à jour :** consultez `DEPLOIEMENT_WINDOWS_HORS_LIGNE.md` et utilisez `PREPARER_PACK_WINDOWS.bat` ou `tools/preparer_pack_windows.py`. Le dépôt de travail ne contient pas le runtime Windows embarqué ; le script refuse de créer un pack autonome tant que ce runtime n’est pas fourni.
 >
 > **Guide utilisateur hors ligne :** ouvrez `GUIDE_UTILISATEUR_BIOLAB_VISION.html` dans un navigateur (version imprimable) ou `GUIDE_UTILISATEUR_BIOLAB_VISION.md` dans un éditeur de texte.
+>
+> **S'entraîner sans risque :** double-cliquez sur **`LANCER_MODE_FORMATION.bat`** pour ouvrir une base de démonstration totalement séparée (dossier `data_formation`, port 8098). Un bandeau orange « MODE FORMATION » reste affiché en permanence ; vos vraies données (`data/`) ne sont jamais lues ni modifiées.
 
 ---
 
@@ -156,6 +158,7 @@ Chaque point du document a été comparé au logiciel. Les points déjà corrig�
 | `--bind 0.0.0.0` | Écoute réseau explicite (sinon `127.0.0.1`, ou réseau local si activé par le Directeur) |
 | `--tls-cert` / `--tls-key` | HTTPS (TLS 1.2 minimum) |
 | `--demo` | Base de démonstration (formation uniquement : mots de passe d'essai à changer obligatoirement) |
+| `--formation` | Affiche un bandeau orange permanent « MODE FORMATION ». À combiner avec `BIOLAB_DATA_DIR` pointant vers un dossier séparé (voir `LANCER_MODE_FORMATION.bat`) pour une base totalement isolée des vraies données |
 | `--sauvegarde-usb <dossier>` | Sauvegarde chiffrée puis arrêt (ne démarre pas le serveur) |
 | `--restaurer-usb <fichier>` | Déchiffre et vérifie une sauvegarde `.biolab_enc` dans `data/backups/` (ne démarre pas le serveur) |
 | `--navigateur` | v7.6 : ouvre l'interface dans le navigateur au lieu de la fenêtre Windows native |

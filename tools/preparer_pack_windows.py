@@ -36,6 +36,7 @@ TOP_LEVEL_FILES = {
     "LANCER_DANS_LE_NAVIGATEUR_MODE_SECOURS.bat",
     "PREPARER_PACK_WINDOWS.bat",
     "VERIFIER_INSTALLATION.bat",
+    "LANCER_MODE_FORMATION.bat",
     "_creer_raccourci.ps1",
     "server.py",
     "db_init.py",

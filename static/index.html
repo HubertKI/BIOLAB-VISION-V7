@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="/styles/listes.css?v=nebula_7_8_ui15" />
   <link rel="stylesheet" href="/styles/sync.css?v=nebula_7_8_ui15" />
   <link rel="stylesheet" href="/styles/espace_prof.css?v=nebula_7_8_ui15" />
+  <link rel="stylesheet" href="/styles/training_mode.css?v=nebula_7_8_ui15" />
 </head>
 <body data-surface="hybrid">
   <!-- 1. NEBULA INTRO + ORBITAL LOGO + ENERGY SWEEP -->
@@ -275,6 +276,11 @@
         </div>
       </header>
 
+      <div class="training-mode-banner no-print" id="training-mode-banner" role="status" style="display:none;">
+        <span class="training-mode-icon" aria-hidden="true">🎓</span>
+        <span>MODE FORMATION — données d'entraînement, aucune incidence sur les données réelles de l'établissement</span>
+      </div>
+
       <main class="page-content" id="app-view">
         <!-- Rendu dynamique SPA -->
       </main>
@@ -366,6 +372,7 @@
   <script src="/js/pilotage_v78.js?v=nebula_7_8_ui15"></script>
   <script src="/js/dashboard_ui.js?v=nebula_7_8_ui15"></script>
   <script src="/js/espace_prof_ui.js?v=nebula_7_8_ui15"></script>
+  <script src="/js/training_mode_ui.js?v=nebula_7_8_ui15"></script>
   <script src="/js/francais_ux_v78.js?v=nebula_7_8_ui15"></script>
 </body>
 </html>

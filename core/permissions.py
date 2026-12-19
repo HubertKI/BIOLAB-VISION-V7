@@ -12,6 +12,11 @@ ALL_ROLES = ("DIRECTEUR", "CENSEUR", "INTENDANT", "PROFESSEUR")
 # Sur un PC Windows du collège, il reste désactivé : un en-tête Host/Origin falsifié n'ouvre aucun droit.
 PREVIEW_MODE = {"enabled": False}
 
+# Mode Formation : activé UNIQUEMENT par le drapeau explicite `--formation` au démarrage, avec une base
+# de données distincte (BIOLAB_DATA_DIR pointant vers data_formation/). Sert uniquement à afficher un
+# bandeau d'alerte permanent dans l'interface ; il ne modifie aucun droit ni aucune règle de calcul.
+TRAINING_MODE = {"enabled": False}
+
 
 def is_preview_host(host_value: str) -> bool:
     if not PREVIEW_MODE["enabled"]:

@@ -25,6 +25,7 @@ const STATE = {
   caisseSubtab: "encaissement",
   paramSubtab: "timbre",
   printersInfo: { auto_detected: false, printers: [], selectedPrinter: "" },
+  modeFormation: false,
 };
 
 // -------------------- UTILITAIRES --------------------
@@ -709,6 +710,7 @@ async function bootstrapApp() {
   STATE.classes = data.classes || [];
   STATE.matieres = data.matieres || [];
   STATE.enseignants = data.enseignants || [];
+  STATE.modeFormation = Boolean(data.mode_formation);
 
   if (STATE.user?.role !== "PROFESSEUR") {
     const elRes = await api("/api/eleves");

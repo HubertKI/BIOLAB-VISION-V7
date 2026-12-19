@@ -1,5 +1,6 @@
 __pycache__/
 *.py[cod]
 data/
+data_formation/
 .venv/
 dist/

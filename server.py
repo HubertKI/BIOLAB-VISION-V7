@@ -82,7 +82,7 @@ from core.backup import (
     clear_backup_passphrase,
     _NO_PASSPHRASE_OVERRIDE,
 )
-from core.permissions import PREVIEW_MODE, validate_origin_strict
+from core.permissions import PREVIEW_MODE, TRAINING_MODE, validate_origin_strict
 from routes.registry import enforce_central_api_gate
 from routes import auth_routes
 from routes import petits_plus_routes
@@ -2559,6 +2559,7 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
                     "classes": classes,
                     "matieres": matieres,
                     "enseignants": [],
+                    "mode_formation": TRAINING_MODE["enabled"],
                 })
                 return
 
@@ -2588,6 +2589,7 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
                 "classes": classes,
                 "matieres": matieres,
                 "enseignants": enseignants,
+                "mode_formation": TRAINING_MODE["enabled"],
             })
             return
 
@@ -4674,7 +4676,7 @@ def _resolve_bind_host(cli_bind):
 
 
 def _parse_cli_options(argv):
-    opts = {"port": int(os.environ.get("PORT", "8088")), "bind": "", "tls_cert": "", "tls_key": "", "preview": False, "seed_demo": False}
+    opts = {"port": int(os.environ.get("PORT", "8088")), "bind": "", "tls_cert": "", "tls_key": "", "preview": False, "seed_demo": False, "mode_formation": False}
     for i, arg in enumerate(argv):
         nxt = argv[i + 1] if i + 1 < len(argv) else ""
         if arg == "--port" and nxt:
@@ -4689,6 +4691,8 @@ def _parse_cli_options(argv):
             opts["preview"] = True
         elif arg == "--demo":
             opts["seed_demo"] = True
+        elif arg == "--formation":
+            opts["mode_formation"] = True
     return opts
 
 
@@ -4735,10 +4739,11 @@ def _run_startup_health_check(requested_port):
     return messages
 
 
-def run_server(port=8088, bind_host="", tls_cert="", tls_key="", preview=False, seed_demo=False):
+def run_server(port=8088, bind_host="", tls_cert="", tls_key="", preview=False, seed_demo=False, mode_formation=False):
     os.chdir(BASE_DIR)
     _setup_windowless_logging()
     PREVIEW_MODE["enabled"] = bool(preview)
+    TRAINING_MODE["enabled"] = bool(mode_formation)
     scheme = "https" if (tls_cert and tls_key) else "http"
 
     # v7.6 : fenêtre Windows native (pywebview/WebView2) -> repli Edge --app -> navigateur par défaut.
@@ -4803,6 +4808,8 @@ def run_server(port=8088, bind_host="", tls_cert="", tls_key="", preview=False, 
         if host == "127.0.0.1":
             print("  Mode sécurisé : accès limité à ce PC (activez le réseau local dans Paramètres > Sécurité).", flush=True)
         print(f"  Base SQLite locale : {DB_PATH}", flush=True)
+        if TRAINING_MODE["enabled"]:
+            print("  🎓 MODE FORMATION ACTIF — base d'entraînement séparée, aucune donnée réelle utilisée.", flush=True)
         print("============================================================", flush=True)
     except Exception:
         pass
@@ -4844,6 +4851,7 @@ if __name__ == "__main__":
             tls_key=_opts["tls_key"],
             preview=_opts["preview"],
             seed_demo=_opts["seed_demo"],
+            mode_formation=_opts["mode_formation"],
         )
     except Exception as fatal_exc:
         _setup_windowless_logging()

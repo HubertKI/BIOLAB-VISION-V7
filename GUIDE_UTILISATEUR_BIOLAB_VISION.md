@@ -236,7 +236,16 @@ Le menu **Paramètres** regroupe :
 
 Les valeurs critiques validées sont verrouillées. Leur réouverture nécessite les autorisations et la justification prévues par le logiciel.
 
-## 14. Dépannage
+## 14. S'entraîner sans risque (Mode Formation)
+
+Pour former un nouvel utilisateur ou essayer une manipulation sans aucun danger, double-cliquez sur **`LANCER_MODE_FORMATION.bat`**.
+
+- Le logiciel s'ouvre avec une **base de données totalement séparée** (dossier `data_formation`, port 8098) : vos vraies données d'établissement ne sont ni lues ni modifiées.
+- Un **bandeau orange permanent** « MODE FORMATION » reste affiché en haut de l'écran pendant toute la session, pour qu'il soit impossible de confondre l'entraînement avec l'exploitation réelle.
+- La base de formation est préchargée avec le jeu de données de démonstration : vous pouvez créer, modifier ou supprimer librement.
+- Pour revenir aux vraies données, fermez cette fenêtre et relancez normalement le logiciel (`LANCER_BIOLAB_VISION.bat`).
+
+## 15. Dépannage
 
 | Problème | Vérification recommandée |
 |---|---|
@@ -249,7 +258,7 @@ Les valeurs critiques validées sont verrouillées. Leur réouverture nécessite
 | Une valeur critique est bloquée | Demander au Directeur une réouverture dans le Centre d’édition sécurisée |
 | Une erreur persiste | Noter l’heure et le message, puis consulter le journal technique sans partager de mot de passe |
 
-## 15. Bonnes pratiques quotidiennes
+## 16. Bonnes pratiques quotidiennes
 
 - vérifiez l’année et le trimestre avant de saisir ;
 - contrôlez l’élève et la classe avant chaque validation ;
