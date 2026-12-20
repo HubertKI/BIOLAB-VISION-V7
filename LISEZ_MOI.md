@@ -91,6 +91,7 @@ Chaque point du document a été comparé au logiciel. Les points déjà corrig�
 2. Double-cliquez sur **`0_INSTALLER_AUTOMATIQUEMENT_SUR_CE_PC.bat`** :
    - aucune installation de Python n'est requise (`runtime_python_win64\` est déjà intégré) ;
    - si une base scolaire existe déjà sur l'ordinateur, vos données sont intégralement conservées ;
+   - **mise à jour guidée avec retour en arrière automatique** : avant d'installer la nouvelle version par-dessus une installation existante, l'installateur sauvegarde d'abord tout le dossier actuel, puis vérifie que la nouvelle version démarre correctement. En cas de problème détecté, il **restaure automatiquement la version précédente** (celle qui fonctionnait), sans aucune perte de données ni intervention manuelle ;
    - le raccourci **« BIOLAB_VISION 7.0 - CEG de Diabo »** est créé sur le Bureau et le logiciel s'ouvre immédiatement dans sa **propre fenêtre Windows** (v7.6). Fermez la fenêtre pour quitter.
 
 ### Option B — Pack Léger (`BIOLAB_VISION_v7_0_NEBULA_Windows.zip`)

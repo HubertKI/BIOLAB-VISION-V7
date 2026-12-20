@@ -4619,6 +4619,48 @@ def _cli_restore_encrypted_usb(src_file: str, passphrase: str = None) -> int:
     return 0
 
 
+def _cli_verify_after_update() -> int:
+    """
+    `python server.py --verifier-maj` : contrôle non interactif exécuté par l'installateur juste
+    après avoir copié une nouvelle version par-dessus une installation existante, avant de proposer
+    de rouvrir le logiciel. Applique les migrations, puis vérifie l'intégrité de la base active.
+
+    Code de retour 0 = mise à jour saine. Code non nul = échec détecté ; l'installateur restaure
+    alors automatiquement la version précédente (dossier complet, code et données) qu'il avait
+    sauvegardée avant de copier les nouveaux fichiers. Aucune confirmation interactive n'est
+    demandée : ce contrôle doit pouvoir s'exécuter seul depuis un script .bat.
+    """
+    try:
+        init_db(seed_demo=False)
+    except Exception as exc:
+        print(f"[ÉCHEC] Initialisation de la base impossible après mise à jour : {exc}")
+        return 2
+    try:
+        conn = get_connection()
+    except Exception as exc:
+        print(f"[ÉCHEC] Base de données illisible après mise à jour : {exc}")
+        return 3
+    try:
+        run_versioned_migrations(conn)
+    except Exception as exc:
+        print(f"[ÉCHEC] Une migration a échoué après mise à jour : {exc}")
+        return 4
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+    verif = verify_sqlite_backup_integrity(DB_PATH)
+    if not verif.get("ok"):
+        print(f"[ÉCHEC] Contrôle d'intégrité après mise à jour : {verif.get('error')}")
+        return 5
+    print(
+        f"[OK] Mise à jour vérifiée : base intègre "
+        f"({verif.get('nb_eleves')} élève(s), {verif.get('nb_notes')} note(s), année {verif.get('annee_scolaire')})."
+    )
+    return 0
+
+
 def _wait_and_open_cockpit(port: int, scheme: str = "http"):
     url = f"{scheme}://127.0.0.1:{port}/?v=nebula_7_8b"
     for _ in range(25):
@@ -4844,6 +4886,8 @@ if __name__ == "__main__":
             _k = sys.argv.index("--restaurer-usb")
             _src = sys.argv[_k + 1] if _k + 1 < len(sys.argv) else ""
             sys.exit(_cli_restore_encrypted_usb(_src))
+        if "--verifier-maj" in sys.argv:
+            sys.exit(_cli_verify_after_update())
         run_server(
             port=_opts["port"],
             bind_host=_opts["bind"],

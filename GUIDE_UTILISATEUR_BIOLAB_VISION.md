@@ -245,7 +245,18 @@ Pour former un nouvel utilisateur ou essayer une manipulation sans aucun danger,
 - La base de formation est préchargée avec le jeu de données de démonstration : vous pouvez créer, modifier ou supprimer librement.
 - Pour revenir aux vraies données, fermez cette fenêtre et relancez normalement le logiciel (`LANCER_BIOLAB_VISION.bat`).
 
-## 15. Dépannage
+## 15. Mise à jour guidée avec retour en arrière
+
+Chaque mise à jour installée via **`0_INSTALLER_AUTOMATIQUEMENT_SUR_CE_PC.bat`** est protégée automatiquement, sans aucune manipulation supplémentaire :
+
+1. **Avant** de copier les nouveaux fichiers, l'installateur sauvegarde l'intégralité du dossier actuel (logiciel et données) dans un dossier temporaire de sécurité.
+2. Il installe ensuite la nouvelle version, puis **vérifie seul** que la base de données reste lisible et intacte (migrations appliquées, contrôle d'intégrité SQLite, tables essentielles présentes).
+3. Si ce contrôle **réussit**, le dossier de sécurité est supprimé et le logiciel s'ouvre normalement avec la nouvelle version.
+4. Si ce contrôle **échoue** (fichier corrompu, mise à jour interrompue, etc.), l'installateur **restaure automatiquement la version précédente qui fonctionnait**, rouvre le logiciel dans cet état connu et vous informe clairement par un message à l'écran. Vos données ne sont jamais perdues : la base utilisée pendant l'échec est celle qui était active juste avant la mise à jour.
+
+Cette vérification est entièrement automatique : vous n'avez rien à faire de particulier, il suffit de relancer l'installateur comme d'habitude pour mettre à jour le logiciel.
+
+## 16. Dépannage
 
 | Problème | Vérification recommandée |
 |---|---|
@@ -258,7 +269,7 @@ Pour former un nouvel utilisateur ou essayer une manipulation sans aucun danger,
 | Une valeur critique est bloquée | Demander au Directeur une réouverture dans le Centre d’édition sécurisée |
 | Une erreur persiste | Noter l’heure et le message, puis consulter le journal technique sans partager de mot de passe |
 
-## 16. Bonnes pratiques quotidiennes
+## 17. Bonnes pratiques quotidiennes
 
 - vérifiez l’année et le trimestre avant de saisir ;
 - contrôlez l’élève et la classe avant chaque validation ;
