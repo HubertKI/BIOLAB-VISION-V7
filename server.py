@@ -91,6 +91,7 @@ from core import pilotage as pilot_mod
 from core.messages_fr import traduire_erreur, traduire_message  # v7.8 : erreurs toujours en français
 from core import petits_plus as pp
 from core import caisse as caisse_mod
+from core import vie_scolaire_plus as vsp
 from core.caisse import neutralize_workbook_formulas as _neutralize_formulas
 from routes.sync_crypto import (
     sign_biolab_pack_secure,
@@ -477,9 +478,11 @@ def compute_class_bulletins(conn, classe_id, trimestre):
         return None
     classe_dict = dict(classe)
 
+    heures_par_jour_absence = int(params.get("heures_par_jour_absence", 8) or 8)
+
     cur.execute(
         """SELECT cm.matiere_id, cm.coefficient, cm.volume_horaire,
-                  m.code, m.nom AS matiere_nom, m.ordre,
+                  m.code, m.nom AS matiere_nom, m.ordre, m.categorie,
                   ens.nom_complet AS prof_nom
            FROM classe_matieres cm
            JOIN matieres m ON m.id = cm.matiere_id
@@ -547,6 +550,7 @@ def compute_class_bulletins(conn, classe_id, trimestre):
                     "matiere_id": mid,
                     "matiere_code": m["code"],
                     "matiere_nom": m["matiere_nom"],
+                    "categorie": m["categorie"] or "Générale",
                     "prof_nom": m["prof_nom"] or "—",
                     "nb_devoirs": cfg["nb_devoirs"],
                     "has_compo": cfg["has_compo"],
@@ -563,6 +567,17 @@ def compute_class_bulletins(conn, classe_id, trimestre):
                     "detail_calcul": calc["detail"],
                 }
                 eleve_lines[eid].append(entry)
+
+        def _bilan_categorie(lines, cat):
+            ls = [l for l in lines if l["categorie"] == cat and l["moyenne"] is not None and l["status"] in ("OK", "PROVISOIRE")]
+            tc = sum(l["coefficient"] for l in ls)
+            tp = sum(l["points"] for l in ls)
+            return {
+                "nb_matieres": len(ls),
+                "total_coef": tc,
+                "total_points": round_school(tp) if tc > 0 else None,
+                "moyenne": round_school(tp / tc) if tc > 0 else None,
+            }
 
         syntheses = []
         for el in eleves:
@@ -586,7 +601,20 @@ def compute_class_bulletins(conn, classe_id, trimestre):
                     total_pts += ln["points"]
                     nb_matieres_eval += 1
 
-            moy_gen = round_school(total_pts / total_coef) if total_coef > 0 and nb_matieres_eval > 0 else None
+            moy_brute = round_school(total_pts / total_coef) if total_coef > 0 and nb_matieres_eval > 0 else None
+
+            retrait_abs_jours, retrait_abs_pts = vsp.retrait_absences(
+                vs.get("absences_non_justifiees_h", 0), heures_par_jour_absence
+            )
+            retrait_indiscipline_pts = vsp.retrait_indiscipline(conn, eid, t_num)
+            total_retraits = round_school(retrait_abs_pts + retrait_indiscipline_pts) or 0.0
+            if total_coef > 0 and moy_brute is not None:
+                total_pts_definitif = max(0.0, total_pts - total_retraits)
+                moy_definitive = round_school(total_pts_definitif / total_coef)
+            else:
+                total_pts_definitif = None
+                moy_definitive = None
+
             conduite_lbl = compute_conduite_label(vs)
 
             syntheses.append({
@@ -595,12 +623,19 @@ def compute_class_bulletins(conn, classe_id, trimestre):
                 "sexe": el["sexe"],
                 "lignes": lines,
                 "total_coef": total_coef,
-                "total_points": round_school(total_pts) if total_coef > 0 else None,
-                "moyenne": moy_gen,
+                "total_points_brut": round_school(total_pts) if total_coef > 0 else None,
+                "retrait_absences_jours": retrait_abs_jours,
+                "retrait_absences_pts": retrait_abs_pts,
+                "retrait_indiscipline_pts": retrait_indiscipline_pts,
+                "total_points": round_school(total_pts_definitif) if total_pts_definitif is not None else None,
+                "moyenne_brute": moy_brute,
+                "moyenne": moy_definitive,
                 "vie_scolaire": vs,
                 "conduite": conduite_lbl,
-                "mention": mention_conseil(moy_gen, conduite_lbl),
-                "appreciation_generale": appreciation_for_grade(moy_gen),
+                "mention": mention_conseil(moy_definitive, conduite_lbl),
+                "appreciation_generale": appreciation_for_grade(moy_definitive),
+                "bilan_litteraire": _bilan_categorie(lines, "Littéraire"),
+                "bilan_scientifique": _bilan_categorie(lines, "Scientifique"),
             })
 
         compute_ranks(syntheses, key="moyenne", feminine_key="sexe")
@@ -3071,6 +3106,43 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             self._send_json({"ok": True, "trimestre_verrouille": t_locked, "verrouille_par": locked_by, "lignes": rows})
             return
 
+        if path == "/api/vie_scolaire/sanctions":
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR")):
+                return
+            cid = int(qs.get("classe_id", ["0"])[0])
+            trim = int(qs.get("trimestre", ["1"])[0])
+            sanctions = vsp.list_sanctions(conn, cid, trim)
+            heures_par_jour = int(get_params_dict(conn).get("heures_par_jour_absence", 8) or 8)
+            self._send_json({
+                "ok": True,
+                "sanctions": sanctions,
+                "bareme": [{"type": k, "label": vsp.SANCTION_LABELS[k], "points": v} for k, v in vsp.SANCTION_BAREME.items()],
+                "heures_par_jour_absence": heures_par_jour,
+            })
+            return
+
+        if path == "/api/vie_scolaire/alertes_abandon":
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR")):
+                return
+            heures_par_jour = int(get_params_dict(conn).get("heures_par_jour_absence", 8) or 8)
+            alertes = vsp.list_alertes_abandon(conn, heures_par_jour)
+            self._send_json({"ok": True, "alertes": alertes, "seuil_jours": vsp.ABANDON_SEUIL_JOURS})
+            return
+
+        if path == "/api/vie_scolaire/besoins_particuliers":
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR")):
+                return
+            cid = int(qs.get("classe_id", ["0"])[0])
+            self._send_json({
+                "ok": True,
+                "stats": vsp.stats_besoins_particuliers(conn),
+                "eleves": vsp.list_eleves_besoins_particuliers(conn),
+                "eleves_classe": vsp.list_eleves_classe_pour_edition(conn, cid) if cid else [],
+                "types_handicap": list(vsp.HANDICAP_TYPES),
+                "types_orphelin": [{"id": t, "label": vsp.ORPHELIN_LABELS[t]} for t in vsp.ORPHELIN_TYPES],
+            })
+            return
+
         if path == "/api/caisse":
             if not self._require_roles(user, ("DIRECTEUR", "INTENDANT")):
                 return
@@ -3423,12 +3495,20 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             total_du = frais_scol + sum_annexes
             today_str = body.get("date_inscription") or datetime.now().strftime("%Y-%m-%d")
 
+            type_handicap = str(body.get("type_handicap") or "Aucun").strip()
+            if type_handicap not in vsp.HANDICAP_TYPES:
+                type_handicap = "Aucun"
+            situation_orpheline = str(body.get("situation_orpheline") or "Aucun").strip()
+            if situation_orpheline not in vsp.ORPHELIN_TYPES:
+                situation_orpheline = "Aucun"
+
             cur.execute(
                 """INSERT INTO eleves (
                     matricule, iue, nom, prenom, sexe, date_naissance, lieu_naissance, classe_id,
                     statut_pedagogique, regime_tarifaire, est_edi, parent_nom, parent_telephone,
-                    parent_localite, date_inscription, frais_scolarite_du, frais_annexes_json, total_frais_du
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    parent_localite, date_inscription, frais_scolarite_du, frais_annexes_json, total_frais_du,
+                    type_handicap, situation_orpheline
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     matricule,
                     str(body.get("iue", "")).strip(),
@@ -3448,6 +3528,8 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
                     frais_scol,
                     json.dumps(frais_annexes, ensure_ascii=False),
                     total_du,
+                    type_handicap,
+                    situation_orpheline,
                 ),
             )
             eleve_id = cur.lastrowid
@@ -3950,6 +4032,69 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             self._send_json({"ok": True})
             return
 
+        if path == "/api/vie_scolaire/sanctions":
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR")):
+                return
+            eleve_id = int(body["eleve_id"])
+            trim = int(body["trimestre"])
+            type_sanction = str(body.get("type_sanction", "")).strip()
+            try:
+                sid = vsp.add_sanction(
+                    conn, eleve_id, trim, type_sanction,
+                    body.get("motif", ""), body.get("date_sanction", ""), actor,
+                )
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+                return
+            log_audit(conn, actor, "SANCTION_DISCIPLINAIRE",
+                      f"{vsp.SANCTION_LABELS.get(type_sanction, type_sanction)} — élève #{eleve_id}, trimestre {trim}")
+            conn.commit()
+            self._send_json({"ok": True, "id": sid})
+            return
+
+        if path == "/api/vie_scolaire/sanctions/annuler":
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR")):
+                return
+            vsp.annuler_sanction(conn, int(body["id"]))
+            log_audit(conn, actor, "SANCTION_ANNULEE", f"Sanction #{body['id']} annulée")
+            conn.commit()
+            self._send_json({"ok": True})
+            return
+
+        if path == "/api/vie_scolaire/signaler":
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR")):
+                return
+            eleve_id = int(body["eleve_id"])
+            heures_par_jour = int(get_params_dict(conn).get("heures_par_jour_absence", 8) or 8)
+            vsp.signaler_contact(conn, eleve_id, body.get("motif", ""), actor, heures_par_jour)
+            log_audit(conn, actor, "SIGNALEMENT_ASSIDUITE", f"Signalement enregistré pour l'élève #{eleve_id}")
+            conn.commit()
+            self._send_json({"ok": True})
+            return
+
+        if path == "/api/vie_scolaire/besoins_particuliers":
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR")):
+                return
+            eleve_id = int(body["eleve_id"])
+            vsp.update_besoins_particuliers(
+                conn, eleve_id, body.get("type_handicap", "Aucun"),
+                body.get("situation_orpheline", "Aucun"), body.get("est_edi", False),
+            )
+            log_audit(conn, actor, "MAJ_BESOINS_PARTICULIERS", f"Mise à jour des besoins particuliers — élève #{eleve_id}")
+            conn.commit()
+            self._send_json({"ok": True})
+            return
+
+        if path == "/api/vie_scolaire/confirmer_abandon":
+            if not self._require_roles(user, ("DIRECTEUR",)):
+                return
+            eleve_id = int(body["eleve_id"])
+            vsp.confirmer_abandon(conn, eleve_id, body.get("motif", ""), actor)
+            log_audit(conn, actor, "ABANDON_CONFIRME", f"Statut Abandon confirmé pour l'élève #{eleve_id}")
+            conn.commit()
+            self._send_json({"ok": True})
+            return
+
         if path == "/api/paiements":
             if not self._require_roles(user, ("DIRECTEUR", "INTENDANT")):
                 return
@@ -4446,10 +4591,17 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             eid = int(path.split("/")[3])
             _el_before = pilot_mod.snapshot_eleve(conn, eid)
             _orig_before = (conn.execute("SELECT etablissement_origine FROM eleves_complements WHERE eleve_id = ?", (eid,)).fetchone() or [""])[0] if "etablissement_origine" in body else None
+            _type_handicap = str(body.get("type_handicap") or "Aucun").strip()
+            if _type_handicap not in vsp.HANDICAP_TYPES:
+                _type_handicap = "Aucun"
+            _situation_orpheline = str(body.get("situation_orpheline") or "Aucun").strip()
+            if _situation_orpheline not in vsp.ORPHELIN_TYPES:
+                _situation_orpheline = "Aucun"
             cur.execute(
                 """UPDATE eleves
                    SET nom=?, prenom=?, sexe=?, date_naissance=?, lieu_naissance=?, classe_id=?,
-                       statut_pedagogique=?, regime_tarifaire=?, est_edi=?, parent_nom=?, parent_telephone=?, parent_localite=?
+                       statut_pedagogique=?, regime_tarifaire=?, est_edi=?, parent_nom=?, parent_telephone=?, parent_localite=?,
+                       type_handicap=?, situation_orpheline=?
                    WHERE id=?""",
                 (
                     str(body.get("nom", "")).strip().upper(),
@@ -4464,6 +4616,8 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
                     body.get("parent_nom", ""),
                     body.get("parent_telephone", ""),
                     body.get("parent_localite", "Diabo"),
+                    _type_handicap,
+                    _situation_orpheline,
                     eid,
                 ),
             )

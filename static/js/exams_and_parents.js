@@ -480,6 +480,9 @@ window.renderVieScolaire = async function renderNebulaVieScolaire(view) {
   const sub = STATE.vsSubtab || "assiduite";
   const vsTabs = [
     ["assiduite", "📋", "Assiduité", "Assiduité et conduite"],
+    ["sanctions", "⚖️", "Sanctions & Retraits", "Sanctions disciplinaires et retraits sur la note pondérée"],
+    ["abandon", "🚨", "Alertes Abandon", "Élèves sans signalement depuis 30 jours ou plus"],
+    ["besoins", "🧩", "Besoins particuliers", "Handicap, élèves déplacés internes et orphelins"],
     ["billets", "🎫", "Billets & convocations", "Billets d'entrée, de sortie et convocations"],
     ["parents_sms", "📲", "Parents & SMS", "Relevés et diffusion SMS ou WhatsApp"],
   ];
@@ -552,6 +555,147 @@ window.renderVieScolaire = async function renderNebulaVieScolaire(view) {
                 </td>
                 <td data-label="Motif / Sanction"><input type="text" class="input vs-sanc" value="${esc(l.sanctions)}" placeholder="Néant (aucun signalement)" aria-label="Motif ou sanction — ${esc(l.nom)} ${esc(l.prenom)}" oninput="updateVsLivePreview(this)" /></td>
                 <td data-label="Affichage bulletin"><span class="badge vs-bulletin ${l.conduite_bulletin === 'Bonne' ? 'badge-green' : 'badge-amber'}">${esc(l.conduite_bulletin)}</span></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+    finishVieScolaireRender();
+    return;
+  }
+
+  if (sub === "sanctions") {
+    const res = await api(`/api/vie_scolaire/sanctions?classe_id=${cid}&trimestre=${trim}`);
+    const elRes2 = await api(`/api/eleves?classe_id=${cid}`);
+    const elevesClasse2 = (elRes2.eleves || []).filter((e) => e.statut_actif === "Actif" && e.classe_id === cid);
+    inner.innerHTML = `
+      <div class="vs-header">
+        <div class="vs-header-copy"><h3>Sanctions &amp; retraits sur la note pondérée · Trimestre ${trim}</h3><p>Chaque sanction retire des points du total pondéré du bulletin de l'élève (barème ci-dessous, hors exclusion définitive qui relève du conseil de discipline).</p></div>
+        <div class="vs-header-actions">
+          <div class="form-group"><label for="sanc-classe">Classe</label><select id="sanc-classe" class="input" onchange="STATE.selectedClasseId=Number(this.value);renderVieScolaire(document.getElementById('app-view'))">${STATE.classes.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.nom)}</option>`).join("")}</select></div>
+        </div>
+      </div>
+      <section class="ticket-form-panel">
+        <div class="ticket-form-grid">
+          <div class="form-group">
+            <label for="sanc-eleve">Élève concerné *</label>
+            <select id="sanc-eleve" class="input">${elevesClasse2.map((e) => `<option value="${e.id}">${esc(e.nom)} ${esc(e.prenom)} (${esc(e.matricule)})</option>`).join("")}</select>
+          </div>
+          <div class="form-group">
+            <label for="sanc-type">Type de sanction *</label>
+            <select id="sanc-type" class="input">
+              ${res.bareme.map((b) => `<option value="${b.type}">${esc(b.label)}${b.points > 0 ? ` (-${b.points} pt)` : ""}</option>`).join("")}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="sanc-date">Date des faits</label>
+            <input type="date" id="sanc-date" class="input" value="${new Date().toISOString().slice(0, 10)}" />
+          </div>
+          <div class="form-group">
+            <label for="sanc-motif">Motif *</label>
+            <input type="text" id="sanc-motif" class="input" placeholder="Ex: Bagarre en cour de récréation" />
+          </div>
+          <div class="ticket-actions">
+            <button type="button" class="btn btn-emerald" onclick="submitSanctionDisciplinaire(${trim})">➕ Enregistrer la sanction</button>
+          </div>
+        </div>
+      </section>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Élève</th><th>Sanction</th><th>Points retirés</th><th>Motif</th><th>Saisie par</th><th>Action</th></tr></thead>
+          <tbody>
+            ${res.sanctions.length ? res.sanctions.map((s) => `
+              <tr>
+                <td>${esc(s.date_sanction)}</td>
+                <td><strong>${esc(s.nom)}</strong> ${esc(s.prenom)}</td>
+                <td>${esc((res.bareme.find((b) => b.type === s.type_sanction) || {}).label || s.type_sanction)}</td>
+                <td style="text-align:center;color:#b91c1c;">${s.points > 0 ? `- ${s.points}` : "—"}</td>
+                <td>${esc(s.motif)}</td>
+                <td>${esc(s.saisi_par)}</td>
+                <td><button type="button" class="btn btn-sm btn-outline" onclick="annulerSanctionDisciplinaire(${s.id}, ${trim})">Annuler</button></td>
+              </tr>
+            `).join("") : `<tr><td colspan="7" style="text-align:center;color:#64748b;">Aucune sanction enregistrée pour cette classe ce trimestre.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    `;
+    finishVieScolaireRender();
+    return;
+  }
+
+  if (sub === "abandon") {
+    const res = await api(`/api/vie_scolaire/alertes_abandon`);
+    inner.innerHTML = `
+      <div class="vs-header">
+        <div class="vs-header-copy"><h3>Alertes Abandon</h3><p>Élèves ayant accumulé ${res.seuil_jours} jours ou plus d'absence non justifiée sans aucun signalement (justification, contact famille, observation). Le logiciel alerte seulement : la confirmation du statut Abandon reste une décision du Directeur.</p></div>
+      </div>
+      ${res.alertes.length ? `
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Élève</th><th>Classe</th><th>Jours sans signalement</th><th>Dernier signalement</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${res.alertes.map((a) => `
+              <tr>
+                <td><strong>${esc(a.nom)}</strong> ${esc(a.prenom)}<div class="vs-student-matricule">${esc(a.matricule)}</div></td>
+                <td>${esc(a.classe_nom)}</td>
+                <td style="text-align:center;"><span class="badge badge-amber">${a.jours_absence_non_signalee} j</span></td>
+                <td>${esc(a.dernier_signalement_date) || "Jamais"}</td>
+                <td>
+                  <button type="button" class="btn btn-sm btn-outline" onclick="signalerEleveAbandon(${a.id})">📞 Signaler un contact</button>
+                  ${STATE.user?.role === "DIRECTEUR" ? `<button type="button" class="btn btn-sm btn-danger-soft" onclick="confirmerEleveAbandon(${a.id})">Confirmer l'Abandon</button>` : ""}
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>` : `<div class="vs-empty-state"><span>✅</span><strong>Aucune alerte</strong><p>Aucun élève n'a accumulé ${res.seuil_jours} jours d'absence non justifiée sans signalement.</p></div>`}
+    `;
+    finishVieScolaireRender();
+    return;
+  }
+
+  if (sub === "besoins") {
+    const res = await api(`/api/vie_scolaire/besoins_particuliers?classe_id=${cid}`);
+    inner.innerHTML = `
+      <div class="vs-header">
+        <div class="vs-header-copy"><h3>Élèves à besoins particuliers</h3><p>Handicap, situation d'orphelin et élèves déplacés internes (EDI), avec statistiques pour le Conseil de classe et les rapports DPEPS.</p></div>
+        <div class="vs-header-actions">
+          <div class="form-group"><label for="besoins-classe">Classe</label><select id="besoins-classe" class="input" onchange="STATE.selectedClasseId=Number(this.value);renderVieScolaire(document.getElementById('app-view'))">${STATE.classes.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.nom)}</option>`).join("")}</select></div>
+        </div>
+      </div>
+      <div class="vs-summary">
+        <div><span>Élèves actifs</span><strong>${res.stats.total_actifs}</strong></div>
+        <div><span>Handicap visuel</span><strong>${res.stats.handicap.Visuel}</strong></div>
+        <div><span>Handicap moteur</span><strong>${res.stats.handicap.Moteur}</strong></div>
+        <div><span>Handicap auditif</span><strong>${res.stats.handicap.Auditif}</strong></div>
+        <div><span>Handicap mental</span><strong>${res.stats.handicap.Mental}</strong></div>
+        <div><span>Orphelins (père)</span><strong>${res.stats.orphelins.Pere}</strong></div>
+        <div><span>Orphelins (mère)</span><strong>${res.stats.orphelins.Mere}</strong></div>
+        <div><span>Orphelins (2 parents)</span><strong>${res.stats.orphelins.Total}</strong></div>
+        <div><span>Déplacés internes (EDI)</span><strong>${res.stats.deplaces_internes}</strong></div>
+      </div>
+      <h4 style="margin:14px 0 8px;color:#1b365d;">Classer les élèves de ${esc(STATE.classes.find((c) => c.id === cid)?.nom || "")}</h4>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Élève</th><th>Handicap</th><th>Situation d'orphelin</th><th>Déplacé interne (EDI)</th></tr></thead>
+          <tbody>
+            ${res.eleves_classe.map((e) => `
+              <tr data-eleve-id="${e.id}">
+                <td><strong>${esc(e.nom)}</strong> ${esc(e.prenom)}<div class="vs-student-matricule">${esc(e.matricule)}</div></td>
+                <td>
+                  <select class="input besoins-handicap" onchange="saveBesoinsParticuliers(${e.id})">
+                    ${res.types_handicap.map((t) => `<option value="${t}" ${e.type_handicap === t ? "selected" : ""}>${esc(t)}</option>`).join("")}
+                  </select>
+                </td>
+                <td>
+                  <select class="input besoins-orphelin" onchange="saveBesoinsParticuliers(${e.id})">
+                    ${res.types_orphelin.map((t) => `<option value="${t.id}" ${e.situation_orpheline === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}
+                  </select>
+                </td>
+                <td style="text-align:center;">
+                  <input type="checkbox" class="besoins-edi" ${e.est_edi ? "checked" : ""} onchange="saveBesoinsParticuliers(${e.id})" />
+                </td>
               </tr>
             `).join("")}
           </tbody>
@@ -861,4 +1005,77 @@ window.exportIntendanceRelancesSmsCsv = async function exportIntendanceRelancesS
   const res = await api(`/api/nebula/vie_scolaire_parents?classe_id=0&trimestre=${getActiveTrimestre()}`);
   window._lastVpData = res;
   exportSmsCampaignCsv("relances_scolarite");
+};
+
+// --------------------------------------------------------------------------
+// VOLET 5 — SANCTIONS & RETRAITS, ALERTES ABANDON, BESOINS PARTICULIERS
+// --------------------------------------------------------------------------
+window.submitSanctionDisciplinaire = async function submitSanctionDisciplinaire(trim) {
+  const eleve_id = Number(document.getElementById("sanc-eleve")?.value || 0);
+  const type_sanction = document.getElementById("sanc-type")?.value || "";
+  const date_sanction = document.getElementById("sanc-date")?.value || "";
+  const motif = document.getElementById("sanc-motif")?.value.trim() || "";
+  if (!motif) return showToast("Le motif est obligatoire.", true);
+  try {
+    await api("/api/vie_scolaire/sanctions", {
+      method: "POST",
+      body: { eleve_id, trimestre: trim, type_sanction, date_sanction, motif },
+    });
+    showToast("Sanction enregistrée et retrait appliqué au bulletin.");
+    await renderVieScolaire(document.getElementById("app-view"));
+  } catch (err) {
+    showToast(err.message, true);
+  }
+};
+
+window.annulerSanctionDisciplinaire = async function annulerSanctionDisciplinaire(id, trim) {
+  if (!confirm("Annuler cette sanction ? Le retrait sur la note pondérée sera supprimé.")) return;
+  try {
+    await api("/api/vie_scolaire/sanctions/annuler", { method: "POST", body: { id } });
+    showToast("Sanction annulée.");
+    await renderVieScolaire(document.getElementById("app-view"));
+  } catch (err) {
+    showToast(err.message, true);
+  }
+};
+
+window.signalerEleveAbandon = async function signalerEleveAbandon(eleve_id) {
+  const motif = prompt("Motif du signalement (ex: justification reçue, visite à domicile, contact famille) :", "");
+  if (motif === null) return;
+  try {
+    await api("/api/vie_scolaire/signaler", { method: "POST", body: { eleve_id, motif } });
+    showToast("Signalement enregistré.");
+    await renderVieScolaire(document.getElementById("app-view"));
+  } catch (err) {
+    showToast(err.message, true);
+  }
+};
+
+window.confirmerEleveAbandon = async function confirmerEleveAbandon(eleve_id) {
+  if (!confirm("Confirmer le statut Abandon pour cet élève ? Cette décision est définitive et doit être motivée.")) return;
+  const motif = prompt("Motif de la confirmation d'Abandon :", "Abandon confirmé — 30 jours consécutifs sans signalement") || "";
+  try {
+    await api("/api/vie_scolaire/confirmer_abandon", { method: "POST", body: { eleve_id, motif } });
+    showToast("Statut Abandon confirmé.");
+    await renderVieScolaire(document.getElementById("app-view"));
+  } catch (err) {
+    showToast(err.message, true);
+  }
+};
+
+window.saveBesoinsParticuliers = async function saveBesoinsParticuliers(eleve_id) {
+  const row = document.querySelector(`tr[data-eleve-id="${eleve_id}"]`);
+  if (!row) return;
+  const type_handicap = row.querySelector(".besoins-handicap")?.value || "Aucun";
+  const situation_orpheline = row.querySelector(".besoins-orphelin")?.value || "Aucun";
+  const est_edi = row.querySelector(".besoins-edi")?.checked || false;
+  try {
+    await api("/api/vie_scolaire/besoins_particuliers", {
+      method: "POST",
+      body: { eleve_id, type_handicap, situation_orpheline, est_edi },
+    });
+    showToast("Fiche élève mise à jour.");
+  } catch (err) {
+    showToast(err.message, true);
+  }
 };

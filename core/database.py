@@ -170,6 +170,11 @@ from core.pilotage import MIGRATION_780, ensure_v78_defaults  # noqa: E402
 
 VERSIONED_MIGRATIONS.append(MIGRATION_780)
 
+# v7.9 « Vie scolaire renforcée » : retraits de points, alerte Abandon, besoins particuliers
+from core.vie_scolaire_plus import MIGRATION_790, ensure_v79_defaults  # noqa: E402
+
+VERSIONED_MIGRATIONS.append(MIGRATION_790)
+
 
 def get_db_connection(db_path=None):
     target = db_path or DB_PATH
@@ -218,6 +223,7 @@ def run_versioned_migrations(conn):
     try:
         ensure_v75_defaults(conn)
         ensure_v78_defaults(conn)
+        ensure_v79_defaults(conn)
         conn.commit()
     except sqlite3.OperationalError:
         pass

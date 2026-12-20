@@ -74,17 +74,17 @@ class TestFormuleDiabo(unittest.TestCase):
     def test_deux_devoirs_et_compo(self):
         r = self.g("12", "14", "", "10", nb_devoirs=2, has_compo=1)
         self.assertEqual(r["moy_devoirs"], 13.0)
-        self.assertEqual(r["moy_trim"], 11.5)  # (13 + 10) / 2
+        self.assertEqual(r["moy_trim"], 11.2)  # (13 × 0.4) + (10 × 0.6)
 
     def test_absence_justifiee_ignoree(self):
         r = self.g("AJ", "16", "", "12", nb_devoirs=2, has_compo=1)
         self.assertEqual(r["moy_devoirs"], 16.0)
-        self.assertEqual(r["moy_trim"], 14.0)
+        self.assertEqual(r["moy_trim"], 13.6)  # (16 × 0.4) + (12 × 0.6)
 
     def test_absence_non_justifiee_vaut_zero(self):
         r = self.g("ANJ", "16", "", "12", nb_devoirs=2, has_compo=1)
         self.assertEqual(r["moy_devoirs"], 8.0)
-        self.assertEqual(r["moy_trim"], 10.0)
+        self.assertEqual(r["moy_trim"], 10.4)  # (8 × 0.4) + (12 × 0.6)
 
     def test_sans_composition(self):
         r = self.g("9", "11", "13", "", nb_devoirs=3, has_compo=0)
@@ -96,7 +96,7 @@ class TestFormuleDiabo(unittest.TestCase):
 
     def test_compo_anj_vaut_zero(self):
         r = self.g("12", "12", "", "ANJ", nb_devoirs=2, has_compo=1)
-        self.assertEqual(r["moy_trim"], 6.0)
+        self.assertEqual(r["moy_trim"], 4.8)  # (12 × 0.4) + (0 × 0.6)
 
     def test_dispense(self):
         r = self.g("12", "12", "", "12", is_dispense=1)

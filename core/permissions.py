@@ -101,6 +101,12 @@ API_RBAC_MATRIX = {
     "/api/nebula/examens": ("DIRECTEUR", "CENSEUR"),
     "/api/vie_scolaire": ("DIRECTEUR", "CENSEUR"),
     "/api/nebula/vie_scolaire_parents": ("DIRECTEUR", "CENSEUR", "INTENDANT"),
+    "/api/vie_scolaire/sanctions": ("DIRECTEUR", "CENSEUR"),
+    "/api/vie_scolaire/sanctions/annuler": ("DIRECTEUR", "CENSEUR"),
+    "/api/vie_scolaire/alertes_abandon": ("DIRECTEUR", "CENSEUR"),
+    "/api/vie_scolaire/signaler": ("DIRECTEUR", "CENSEUR"),
+    "/api/vie_scolaire/confirmer_abandon": ("DIRECTEUR",),
+    "/api/vie_scolaire/besoins_particuliers": ("DIRECTEUR", "CENSEUR"),
     # Finances
     "/api/caisse": ("DIRECTEUR", "INTENDANT"),
     "/api/paiements": ("DIRECTEUR", "INTENDANT"),

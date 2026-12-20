@@ -1632,6 +1632,25 @@ function openInscriptionModal() {
               <span>Élève Déplacé Interne (EDI)</span>
             </label>
           </div>
+          <div class="form-group">
+            <label>Handicap</label>
+            <select id="ins-handicap" class="input">
+              <option value="Aucun">Aucun</option>
+              <option value="Visuel">Visuel</option>
+              <option value="Moteur">Moteur</option>
+              <option value="Auditif">Auditif</option>
+              <option value="Mental">Mental</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Situation d'orphelin</label>
+            <select id="ins-orphelin" class="input">
+              <option value="Aucun">Aucun</option>
+              <option value="Pere">Orphelin de père</option>
+              <option value="Mere">Orphelin de mère</option>
+              <option value="Total">Orphelin des deux parents</option>
+            </select>
+          </div>
         </div>
 
         <h4 style="margin:16px 0 10px;color:#1b365d;">2. Parent / Tuteur légal</h4>
@@ -1751,6 +1770,8 @@ async function submitInscription() {
     statut_pedagogique: document.getElementById("ins-statut-peda").value,
     etablissement_origine: (document.getElementById("ins-etab-origine")?.value || "").trim(),
     est_edi: document.getElementById("ins-edi").checked,
+    type_handicap: document.getElementById("ins-handicap").value,
+    situation_orpheline: document.getElementById("ins-orphelin").value,
     parent_nom: document.getElementById("ins-parent-nom").value,
     parent_telephone: document.getElementById("ins-parent-tel").value,
     parent_localite: document.getElementById("ins-parent-loc").value,
@@ -3336,20 +3357,41 @@ function buildSingleBulletinHtml(b, classe, stats, trim, params) {
             </tr>
           `).join("")}
           <tr style="background:#f1f5f9;font-weight:bold;">
-            <td style="text-align:right;">TOTAUX :</td>
+            <td style="text-align:right;">TOTAUX${(b.retrait_absences_pts > 0 || b.retrait_indiscipline_pts > 0) ? " (avant retraits)" : ""} :</td>
+            <td style="text-align:center;">—</td>
+            <td style="text-align:center;">${b.total_coef}</td>
+            <td style="text-align:center;">${fmtNote(b.total_points_brut)}</td>
+            <td colspan="3"></td>
+          </tr>
+          ${b.retrait_absences_pts > 0 ? `
+          <tr>
+            <td style="text-align:right;" colspan="3">Retrait pour absences (${b.retrait_absences_jours} jour(s) non justifié(s) × -0,5 pt) :</td>
+            <td style="text-align:center;color:#b91c1c;">- ${fmtNote(b.retrait_absences_pts)}</td>
+            <td colspan="3"></td>
+          </tr>` : ""}
+          ${b.retrait_indiscipline_pts > 0 ? `
+          <tr>
+            <td style="text-align:right;" colspan="3">Retrait pour indiscipline :</td>
+            <td style="text-align:center;color:#b91c1c;">- ${fmtNote(b.retrait_indiscipline_pts)}</td>
+            <td colspan="3"></td>
+          </tr>` : ""}
+          ${(b.retrait_absences_pts > 0 || b.retrait_indiscipline_pts > 0) ? `
+          <tr style="background:#f1f5f9;font-weight:bold;">
+            <td style="text-align:right;">TOTAL APRÈS RETRAITS (définitif) :</td>
             <td style="text-align:center;">—</td>
             <td style="text-align:center;">${b.total_coef}</td>
             <td style="text-align:center;">${fmtNote(b.total_points)}</td>
             <td colspan="3"></td>
-          </tr>
+          </tr>` : ""}
         </tbody>
       </table>
 
       <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:10px;margin-top:10px;font-size:12px;">
         <div style="border:1px solid #000;padding:8px 10px;line-height:1.6;">
           <div style="font-size:13.5px;font-weight:bold;">
-            MOYENNE TRIMESTRIELLE : ${fmtNote(b.moyenne)} / 20 &nbsp;—&nbsp; RANG : ${esc(b.rang_label)} sur ${stats.evalues}
+            MOYENNE TRIMESTRIELLE${(b.retrait_absences_pts > 0 || b.retrait_indiscipline_pts > 0) ? " APRÈS DÉFINITIVE" : ""} : ${fmtNote(b.moyenne)} / 20 &nbsp;—&nbsp; RANG : ${esc(b.rang_label)} sur ${stats.evalues}
           </div>
+          ${(b.retrait_absences_pts > 0 || b.retrait_indiscipline_pts > 0) ? `<div style="font-size:11px;color:#64748b;">Moyenne brute avant retraits : ${fmtNote(b.moyenne_brute)} / 20</div>` : ""}
           <div>Moyenne de la classe : <strong>${fmtNote(stats.moyenne_classe)} / 20</strong> &nbsp;|&nbsp; Max : <strong>${fmtNote(stats.moyenne_max)}</strong> &nbsp;|&nbsp; Min : <strong>${fmtNote(stats.moyenne_min)}</strong></div>
           ${trim > 1 ? `<div>Rappel : T1 = <strong>${fmtNote(b.moy_t1)}</strong> ${trim === 3 ? `&nbsp;|&nbsp; T2 = <strong>${fmtNote(b.moy_t2)}</strong> &nbsp;|&nbsp; T3 = <strong>${fmtNote(b.moy_t3)}</strong>` : ""}</div>` : ""}
           ${trim === 3 ? `<div style="margin-top:3px;font-weight:bold;">MOYENNE ANNUELLE (${esc(b.formule_annuelle_label)}) : ${fmtNote(b.moyenne_annuelle)} / 20 &nbsp;(${esc(b.rang_annuel_label)}) — ${esc(b.decision_conseil)}</div>` : ""}
@@ -3359,6 +3401,17 @@ function buildSingleBulletinHtml(b, classe, stats, trim, params) {
           <div><strong>CONDUITE :</strong> <strong>${esc(b.conduite)}</strong></div>
           <div><strong>Distinction / Conseil de classe :</strong> ${esc(b.mention)}</div>
           <div><strong>Appréciation générale :</strong> <strong>${esc(b.appreciation_generale)}</strong></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;font-size:12px;">
+        <div style="border:1px solid #000;padding:6px 10px;">
+          <strong>BILAN LITTÉRATURE</strong> (${b.bilan_litteraire.nb_matieres} matière(s), coef. ${b.bilan_litteraire.total_coef}) :
+          <strong>${fmtNote(b.bilan_litteraire.moyenne)} / 20</strong>
+        </div>
+        <div style="border:1px solid #000;padding:6px 10px;">
+          <strong>BILAN SCIENTIFIQUE</strong> (${b.bilan_scientifique.nb_matieres} matière(s), coef. ${b.bilan_scientifique.total_coef}) :
+          <strong>${fmtNote(b.bilan_scientifique.moyenne)} / 20</strong>
         </div>
       </div>
 

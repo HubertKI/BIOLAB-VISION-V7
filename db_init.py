@@ -177,7 +177,7 @@ def compute_diabo_subject_grade(d1, d2, d3, compo, nb_devoirs=2, has_compo=1, is
         * Si absence justifiée (AJ) : devoir ignoré du numérateur et du diviseur.
         * Si absence non justifiée (ANJ) : note = 0, comptée dans le diviseur.
     - Moyenne trimestrielle :
-        * Avec composition : (Moyenne des devoirs + Note de compo) / 2  (ANJ à la compo => compo = 0).
+        * Avec composition : Moyenne des devoirs × 40% + Note de compo × 60%  (ANJ à la compo => compo = 0).
         * Sans composition : Moyenne trimestrielle = Moyenne des devoirs.
     """
     if is_dispense:
@@ -265,14 +265,14 @@ def compute_diabo_subject_grade(d1, d2, d3, compo, nb_devoirs=2, has_compo=1, is
         comp_effective = 0.0
 
     if moy_devoirs is not None and comp_effective is not None:
-        moy_trim = round_school((moy_devoirs + comp_effective) / 2.0)
+        moy_trim = round_school(moy_devoirs * 0.4 + comp_effective * 0.6)
         comp_label = "ANJ(0)" if comp_kind == "ANJ" else f"{comp_effective:g}"
         return {
             "status": "OK",
             "moy_devoirs": moy_devoirs,
             "compo_num": comp_effective,
             "moy_trim": moy_trim,
-            "detail": f"({moy_devoirs:.2f} + Compo {comp_label}) / 2 = {moy_trim:.2f}",
+            "detail": f"(Devoirs {moy_devoirs:.2f} × 40%) + (Compo {comp_label} × 60%) = {moy_trim:.2f}",
         }
     elif moy_devoirs is not None and comp_kind == "AJ":
         return {
