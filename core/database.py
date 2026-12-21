@@ -175,6 +175,11 @@ from core.vie_scolaire_plus import MIGRATION_790, ensure_v79_defaults  # noqa: E
 
 VERSIONED_MIGRATIONS.append(MIGRATION_790)
 
+# v7.10 « Cahier de textes numérique » : programme de référence et journal des séances
+from core.cahier_textes import MIGRATION_7100  # noqa: E402
+
+VERSIONED_MIGRATIONS.append(MIGRATION_7100)
+
 
 def get_db_connection(db_path=None):
     target = db_path or DB_PATH

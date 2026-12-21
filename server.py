@@ -92,6 +92,7 @@ from core.messages_fr import traduire_erreur, traduire_message  # v7.8 : erreurs
 from core import petits_plus as pp
 from core import caisse as caisse_mod
 from core import vie_scolaire_plus as vsp
+from core import cahier_textes as ct
 from core.caisse import neutralize_workbook_formulas as _neutralize_formulas
 from routes.sync_crypto import (
     sign_biolab_pack_secure,
@@ -2919,6 +2920,28 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             })
             return
 
+        if path == "/api/cahier_textes":
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR", "PROFESSEUR")):
+                return
+            cid = int(qs.get("classe_id", ["0"])[0])
+            mid = int(qs.get("matiere_id", ["0"])[0])
+            if user["role"] == "PROFESSEUR":
+                ens_id = int(user.get("enseignant_id") or 0)
+                cur.execute(
+                    "SELECT 1 FROM classe_matieres WHERE classe_id = ? AND matiere_id = ? AND enseignant_id = ?",
+                    (cid, mid, ens_id),
+                )
+                if not cur.fetchone():
+                    self._send_json({"ok": False, "error": "Accès refusé : cette classe ou matière ne vous est pas attribuée."}, status=403)
+                    return
+            self._send_json({
+                "ok": True,
+                "programme": ct.list_programme(conn, cid, mid),
+                "seances": ct.list_seances(conn, cid, mid),
+                "progression": ct.compute_progression(conn, cid, mid),
+            })
+            return
+
         if path.startswith("/api/classes/") and path.endswith("/matieres"):
             if not self._require_roles(user, ("DIRECTEUR", "CENSEUR", "PROFESSEUR")):
                 return
@@ -4091,6 +4114,63 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             eleve_id = int(body["eleve_id"])
             vsp.confirmer_abandon(conn, eleve_id, body.get("motif", ""), actor)
             log_audit(conn, actor, "ABANDON_CONFIRME", f"Statut Abandon confirmé pour l'élève #{eleve_id}")
+            conn.commit()
+            self._send_json({"ok": True})
+            return
+
+        if path in (
+            "/api/cahier_textes/chapitre", "/api/cahier_textes/chapitre/supprimer",
+            "/api/cahier_textes/seance", "/api/cahier_textes/seance/supprimer",
+        ):
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR", "PROFESSEUR")):
+                return
+            cid = int(body.get("classe_id", 0) or 0)
+            mid = int(body.get("matiere_id", 0) or 0)
+            if path == "/api/cahier_textes/chapitre" and body.get("id"):
+                row = cur.execute("SELECT classe_id, matiere_id FROM programme_chapitres WHERE id = ?", (int(body["id"]),)).fetchone()
+                if row:
+                    cid, mid = row["classe_id"], row["matiere_id"]
+            elif path == "/api/cahier_textes/chapitre/supprimer":
+                row = cur.execute("SELECT classe_id, matiere_id FROM programme_chapitres WHERE id = ?", (int(body.get("id", 0) or 0),)).fetchone()
+                if row:
+                    cid, mid = row["classe_id"], row["matiere_id"]
+            elif path == "/api/cahier_textes/seance/supprimer":
+                row = cur.execute("SELECT classe_id, matiere_id FROM cahier_textes_seances WHERE id = ?", (int(body.get("id", 0) or 0),)).fetchone()
+                if row:
+                    cid, mid = row["classe_id"], row["matiere_id"]
+            if user["role"] == "PROFESSEUR":
+                ens_id = int(user.get("enseignant_id") or 0)
+                cur.execute(
+                    "SELECT 1 FROM classe_matieres WHERE classe_id = ? AND matiere_id = ? AND enseignant_id = ?",
+                    (cid, mid, ens_id),
+                )
+                if not cur.fetchone():
+                    self._send_json({"ok": False, "error": "Accès refusé : cette classe ou matière ne vous est pas attribuée."}, status=403)
+                    return
+
+            try:
+                if path == "/api/cahier_textes/chapitre":
+                    if body.get("id"):
+                        ct.update_chapitre(conn, int(body["id"]), body.get("titre", ""), body.get("nb_seances_prevues", 1), body.get("trimestre_prevu"))
+                    else:
+                        ct.add_chapitre(conn, cid, mid, body.get("titre", ""), body.get("nb_seances_prevues", 1), body.get("trimestre_prevu"), actor)
+                    log_audit(conn, actor, "CAHIER_TEXTES_CHAPITRE", f"Chapitre « {body.get('titre', '')} » — classe #{cid}, matière #{mid}")
+                elif path == "/api/cahier_textes/chapitre/supprimer":
+                    ct.supprimer_chapitre(conn, int(body["id"]))
+                    log_audit(conn, actor, "CAHIER_TEXTES_CHAPITRE_SUPPRIME", f"Chapitre #{body['id']} supprimé")
+                elif path == "/api/cahier_textes/seance":
+                    ct.add_seance(
+                        conn, cid, mid, user.get("enseignant_id"), body.get("chapitre_id"),
+                        body.get("trimestre", 1), body.get("date_seance", ""), body.get("titre_seance", ""),
+                        body.get("contenu", ""), body.get("duree_heures", 1), actor,
+                    )
+                    log_audit(conn, actor, "CAHIER_TEXTES_SEANCE", f"Séance du {body.get('date_seance', '')} — classe #{cid}, matière #{mid}")
+                elif path == "/api/cahier_textes/seance/supprimer":
+                    ct.supprimer_seance(conn, int(body["id"]))
+                    log_audit(conn, actor, "CAHIER_TEXTES_SEANCE_SUPPRIMEE", f"Séance #{body['id']} supprimée")
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+                return
             conn.commit()
             self._send_json({"ok": True})
             return

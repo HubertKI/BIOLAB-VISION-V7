@@ -107,6 +107,11 @@ API_RBAC_MATRIX = {
     "/api/vie_scolaire/signaler": ("DIRECTEUR", "CENSEUR"),
     "/api/vie_scolaire/confirmer_abandon": ("DIRECTEUR",),
     "/api/vie_scolaire/besoins_particuliers": ("DIRECTEUR", "CENSEUR"),
+    "/api/cahier_textes": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
+    "/api/cahier_textes/chapitre": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
+    "/api/cahier_textes/chapitre/supprimer": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
+    "/api/cahier_textes/seance": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
+    "/api/cahier_textes/seance/supprimer": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
     # Finances
     "/api/caisse": ("DIRECTEUR", "INTENDANT"),
     "/api/paiements": ("DIRECTEUR", "INTENDANT"),

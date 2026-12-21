@@ -124,9 +124,18 @@ Ouvrez **Pédagogie › Notes, Moyennes & Bulletins**.
 6. Ouvrez **Vérification** pour contrôler la liste.
 7. Ouvrez **Bulletins** pour consulter les moyennes et imprimer.
 
-Les calculs sont effectués par le logiciel selon les règles configurées. Ne modifiez pas les coefficients ou la formule annuelle sans validation responsable.
+Les calculs sont effectués par le logiciel selon les règles configurées (moyenne par matière : Devoirs × 40 % + Composition × 60 %). Ne modifiez pas les coefficients ou la formule annuelle sans validation responsable.
 
 Les autres onglets permettent le contrôle pédagogique, les statistiques, le palmarès et les examens selon votre profil.
+
+### Cahier de textes et progression de programme
+
+Dans **Espace Professeur › Cahier de textes**, chaque professeur tient, pour chacune de ses salles :
+
+- un **programme de référence** : la liste des chapitres attendus, avec le nombre de séances prévues pour chacun ;
+- un **journal des séances données** : date, chapitre concerné, titre et contenu de chaque séance réellement effectuée.
+
+Le logiciel calcule automatiquement la **progression** (pourcentage de séances données par rapport aux séances prévues, par chapitre et pour l'ensemble du programme). Le Directeur et le Censeur peuvent consulter cette progression pour n'importe quelle classe depuis leur propre session, à titre de contrôle pédagogique.
 
 ## 8. Suivre l’assiduité et la conduite
 
