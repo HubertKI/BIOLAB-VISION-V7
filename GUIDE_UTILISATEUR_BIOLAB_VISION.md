@@ -137,6 +137,14 @@ Dans **Espace Professeur › Cahier de textes**, chaque professeur tient, pour c
 
 Le logiciel calcule automatiquement la **progression** (pourcentage de séances données par rapport aux séances prévues, par chapitre et pour l'ensemble du programme). Le Directeur et le Censeur peuvent consulter cette progression pour n'importe quelle classe depuis leur propre session, à titre de contrôle pédagogique.
 
+### Rattrapage ciblé par compétence/chapitre
+
+Dans **Espace Professeur › Rattrapage**, le professeur organise une séance de rattrapage toujours rattachée à un **chapitre précis** du cahier de textes (jamais à la matière en général) :
+
+1. Le logiciel suggère, à titre indicatif, les élèves dont la moyenne de la matière est inférieure à 10/20 ce trimestre — le professeur choisit librement la liste définitive des élèves concernés.
+2. Après la séance, chaque élève reçoit un résultat individuel : **Acquis**, **En cours d'acquisition**, **Non acquis**, avec une observation libre.
+3. La liste des rattrapages organisés affiche en un coup d'œil le nombre d'élèves ayant acquis la notion.
+
 ## 8. Suivre l’assiduité et la conduite
 
 Ouvrez **Pédagogie › Vie Scolaire, Assiduité & Conduite**.

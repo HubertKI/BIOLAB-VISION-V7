@@ -93,6 +93,7 @@ from core import petits_plus as pp
 from core import caisse as caisse_mod
 from core import vie_scolaire_plus as vsp
 from core import cahier_textes as ct
+from core import rattrapage as rtg
 from core.caisse import neutralize_workbook_formulas as _neutralize_formulas
 from routes.sync_crypto import (
     sign_biolab_pack_secure,
@@ -2942,6 +2943,49 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             })
             return
 
+        if path == "/api/rattrapage":
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR", "PROFESSEUR")):
+                return
+            cid = int(qs.get("classe_id", ["0"])[0])
+            mid = int(qs.get("matiere_id", ["0"])[0])
+            trim = int(qs.get("trimestre", ["1"])[0])
+            if user["role"] == "PROFESSEUR":
+                ens_id = int(user.get("enseignant_id") or 0)
+                cur.execute(
+                    "SELECT 1 FROM classe_matieres WHERE classe_id = ? AND matiere_id = ? AND enseignant_id = ?",
+                    (cid, mid, ens_id),
+                )
+                if not cur.fetchone():
+                    self._send_json({"ok": False, "error": "Accès refusé : cette classe ou matière ne vous est pas attribuée."}, status=403)
+                    return
+            self._send_json({
+                "ok": True,
+                "programme": ct.list_programme(conn, cid, mid),
+                "candidats": rtg.list_candidats_rattrapage(conn, cid, mid, trim),
+                "rattrapages": rtg.list_rattrapages(conn, cid, mid),
+            })
+            return
+
+        if path.startswith("/api/rattrapage/") and path.split("/")[-1].isdigit():
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR", "PROFESSEUR")):
+                return
+            rid = int(path.split("/")[-1])
+            detail = rtg.get_rattrapage_detail(conn, rid)
+            if not detail:
+                self._send_json({"ok": False, "error": "Rattrapage introuvable."}, status=404)
+                return
+            if user["role"] == "PROFESSEUR":
+                ens_id = int(user.get("enseignant_id") or 0)
+                cur.execute(
+                    "SELECT 1 FROM classe_matieres WHERE classe_id = ? AND matiere_id = ? AND enseignant_id = ?",
+                    (detail["classe_id"], detail["matiere_id"], ens_id),
+                )
+                if not cur.fetchone():
+                    self._send_json({"ok": False, "error": "Accès refusé : cette classe ou matière ne vous est pas attribuée."}, status=403)
+                    return
+            self._send_json({"ok": True, "rattrapage": detail})
+            return
+
         if path.startswith("/api/classes/") and path.endswith("/matieres"):
             if not self._require_roles(user, ("DIRECTEUR", "CENSEUR", "PROFESSEUR")):
                 return
@@ -4171,6 +4215,76 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send_json({"ok": False, "error": str(exc)}, status=400)
                 return
+            conn.commit()
+            self._send_json({"ok": True})
+            return
+
+        if path == "/api/rattrapage":
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR", "PROFESSEUR")):
+                return
+            cid = int(body.get("classe_id", 0) or 0)
+            mid = int(body.get("matiere_id", 0) or 0)
+            if user["role"] == "PROFESSEUR":
+                ens_id = int(user.get("enseignant_id") or 0)
+                cur.execute(
+                    "SELECT 1 FROM classe_matieres WHERE classe_id = ? AND matiere_id = ? AND enseignant_id = ?",
+                    (cid, mid, ens_id),
+                )
+                if not cur.fetchone():
+                    self._send_json({"ok": False, "error": "Accès refusé : cette classe ou matière ne vous est pas attribuée."}, status=403)
+                    return
+            try:
+                rid = rtg.create_rattrapage(
+                    conn, cid, mid, body.get("chapitre_id"), body.get("trimestre", 1),
+                    body.get("date_rattrapage", ""), body.get("objectifs", ""), body.get("eleve_ids", []), actor,
+                )
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+                return
+            log_audit(conn, actor, "RATTRAPAGE_CREE", f"Rattrapage créé — classe #{cid}, matière #{mid}")
+            conn.commit()
+            self._send_json({"ok": True, "id": rid})
+            return
+
+        if path == "/api/rattrapage/resultat":
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR", "PROFESSEUR")):
+                return
+            rid = int(body.get("rattrapage_id", 0) or 0)
+            cid, mid = rtg.classe_matiere_of_rattrapage(conn, rid)
+            if user["role"] == "PROFESSEUR":
+                ens_id = int(user.get("enseignant_id") or 0)
+                cur.execute(
+                    "SELECT 1 FROM classe_matieres WHERE classe_id = ? AND matiere_id = ? AND enseignant_id = ?",
+                    (cid, mid, ens_id),
+                )
+                if not cur.fetchone():
+                    self._send_json({"ok": False, "error": "Accès refusé : cette classe ou matière ne vous est pas attribuée."}, status=403)
+                    return
+            rtg.update_resultat_eleve(
+                conn, rid, int(body.get("eleve_id", 0) or 0),
+                body.get("present", False), body.get("resultat", "Non évalué"), body.get("observation", ""),
+            )
+            log_audit(conn, actor, "RATTRAPAGE_RESULTAT", f"Résultat de rattrapage #{rid} mis à jour pour l'élève #{body.get('eleve_id')}")
+            conn.commit()
+            self._send_json({"ok": True})
+            return
+
+        if path == "/api/rattrapage/supprimer":
+            if not self._require_roles(user, ("DIRECTEUR", "CENSEUR", "PROFESSEUR")):
+                return
+            rid = int(body.get("id", 0) or 0)
+            cid, mid = rtg.classe_matiere_of_rattrapage(conn, rid)
+            if user["role"] == "PROFESSEUR":
+                ens_id = int(user.get("enseignant_id") or 0)
+                cur.execute(
+                    "SELECT 1 FROM classe_matieres WHERE classe_id = ? AND matiere_id = ? AND enseignant_id = ?",
+                    (cid, mid, ens_id),
+                )
+                if not cur.fetchone():
+                    self._send_json({"ok": False, "error": "Accès refusé : cette classe ou matière ne vous est pas attribuée."}, status=403)
+                    return
+            rtg.supprimer_rattrapage(conn, rid)
+            log_audit(conn, actor, "RATTRAPAGE_SUPPRIME", f"Rattrapage #{rid} supprimé")
             conn.commit()
             self._send_json({"ok": True})
             return

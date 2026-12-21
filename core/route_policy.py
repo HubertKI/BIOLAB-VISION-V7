@@ -34,6 +34,7 @@ EXTRA_EXACT = {
 # Règles par préfixe (routes contenant un identifiant), de la plus spécifique à la plus générale
 PREFIX_RULES = (
     ("/api/classes/", ("DIRECTEUR", "CENSEUR", "PROFESSEUR")),   # lecture des matières d'une classe
+    ("/api/rattrapage/", ("DIRECTEUR", "CENSEUR", "PROFESSEUR")),  # détail d'un rattrapage par identifiant
     ("/api/eleves/", DIRECTION),
     ("/api/enseignants/", GESTION),
     ("/api/emplois_du_temps/", DIRECTION),

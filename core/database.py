@@ -180,6 +180,11 @@ from core.cahier_textes import MIGRATION_7100  # noqa: E402
 
 VERSIONED_MIGRATIONS.append(MIGRATION_7100)
 
+# v7.11 « Rattrapage ciblé » : séances de rattrapage rattachées à un chapitre du programme
+from core.rattrapage import MIGRATION_7110  # noqa: E402
+
+VERSIONED_MIGRATIONS.append(MIGRATION_7110)
+
 
 def get_db_connection(db_path=None):
     target = db_path or DB_PATH

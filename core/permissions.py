@@ -112,6 +112,9 @@ API_RBAC_MATRIX = {
     "/api/cahier_textes/chapitre/supprimer": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
     "/api/cahier_textes/seance": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
     "/api/cahier_textes/seance/supprimer": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
+    "/api/rattrapage": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
+    "/api/rattrapage/resultat": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
+    "/api/rattrapage/supprimer": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
     # Finances
     "/api/caisse": ("DIRECTEUR", "INTENDANT"),
     "/api/paiements": ("DIRECTEUR", "INTENDANT"),

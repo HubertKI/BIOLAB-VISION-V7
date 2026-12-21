@@ -36,6 +36,7 @@ window.BIOLAB_NEBULA_ARCHITECTURE = {
     "js/system_admin.js",
     "js/settings_ui.js",
     "js/cahier_textes_ui.js",
+    "js/rattrapage_ui.js",
     "js/training_mode_ui.js",
   ],
 };

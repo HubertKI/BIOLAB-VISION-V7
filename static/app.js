@@ -866,6 +866,7 @@ async function renderEspaceProf(view) {
           ${[
             ["saisie", "📝", "Saisir mes notes", "Saisir les notes de mes salles"],
             ["cahier", "📔", "Cahier de textes", "Cahier de textes et progression de programme"],
+            ["rattrapage", "🎯", "Rattrapage", "Rattrapage ciblé par chapitre"],
             ["edt", "🗓️", `Mon EDT (${edt.length})`, "Mon emploi du temps hebdomadaire"],
             ["stats", "📊", "Statistiques", "Statistiques de ma salle"],
             ["sync", "🔄", "Actualiser au collège", "Actualiser mon travail vers le collège"],
@@ -939,6 +940,33 @@ async function renderEspaceProf(view) {
         </div>
         <div class="card-body" id="cahier-textes-container">Chargement…</div>
       </div>
+    ` : STATE.espaceProfSubtab === "rattrapage" ? `
+      <div style="margin-bottom:8px;font-weight:800;color:#0f2342;font-size:13.5px;">
+        🏫 Sélectionnez l'une de vos salles attribuées :
+      </div>
+      <div class="prof-rooms-grid">
+        ${affs.map((a) => {
+          const isSel = a.classe_id === currentAff.classe_id && a.matiere_id === currentAff.matiere_id;
+          return `
+            <div class="prof-room-card ${isSel ? "selected" : ""}" role="button" tabindex="0" aria-pressed="${isSel}" aria-label="${esc(a.classe_nom)} — ${esc(a.matiere_nom)}" onclick="STATE.selectedClasseId=${a.classe_id};STATE.selectedMatiereId=${a.matiere_id};renderEspaceProf(document.getElementById('app-view'))" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:19px;font-weight:900;">${esc(a.classe_nom)}</span>
+                <span class="badge" style="background:rgba(255,255,255,0.22);color:#fff;">Coef. ${a.coefficient}</span>
+              </div>
+              <div style="font-size:13.5px;font-weight:700;color:#fde68a;margin-top:5px;">📘 ${esc(a.matiere_nom)}</div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Rattrapage ciblé — ${esc(currentAff.classe_nom)} · ${esc(currentAff.matiere_nom)}</div>
+            <div class="card-subtitle">Organisez une séance de rattrapage rattachée à un chapitre précis du programme</div>
+          </div>
+        </div>
+        <div class="card-body" id="rattrapage-container">Chargement…</div>
+      </div>
     ` : STATE.espaceProfSubtab === "edt" ? `
       <div class="card">
         <div class="card-header">
@@ -967,6 +995,8 @@ async function renderEspaceProf(view) {
     await renderStatistiquesPedagogiquesTab(document.getElementById("prof-stats-container"), currentAff.classe_id, trim, true);
   } else if (STATE.espaceProfSubtab === "cahier" && typeof renderCahierTextesTab === "function") {
     await renderCahierTextesTab(document.getElementById("cahier-textes-container"), currentAff, trim);
+  } else if (STATE.espaceProfSubtab === "rattrapage" && typeof renderRattrapageTab === "function") {
+    await renderRattrapageTab(document.getElementById("rattrapage-container"), currentAff, trim);
   }
 }
 
