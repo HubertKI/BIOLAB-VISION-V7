@@ -185,6 +185,11 @@ from core.rattrapage import MIGRATION_7110  # noqa: E402
 
 VERSIONED_MIGRATIONS.append(MIGRATION_7110)
 
+# v7.12 « Appairage QR » : jetons d'appairage à usage unique pour connecter un téléphone
+from core.qr_pairing import MIGRATION_7120  # noqa: E402
+
+VERSIONED_MIGRATIONS.append(MIGRATION_7120)
+
 
 def get_db_connection(db_path=None):
     target = db_path or DB_PATH

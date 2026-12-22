@@ -206,6 +206,16 @@ Un Pack École est prévu pour un enseignant déterminé. Il ne contient pas son
 
 Avant une fusion, vérifiez l’auteur, le contenu et le résultat affiché par l’assistant. Ne fusionnez jamais un fichier dont vous ne connaissez pas l’origine.
 
+### Connecter mon téléphone (QR)
+
+Depuis le dock utilisateur en bas de la barre latérale (icône 📱 « Connecter mon téléphone »), générez un QR code :
+
+1. Assurez-vous que le réseau local est activé (*Paramètres › Sécurité*) et que votre téléphone est connecté au même Wi-Fi que ce poste.
+2. Scannez le QR affiché avec l'appareil photo natif de votre téléphone (pas besoin d'application BIOLAB_VISION dédiée).
+3. Votre téléphone ouvre automatiquement votre session, sans ressaisir l'identifiant ni le mot de passe.
+
+Le QR est **à usage unique** et n'est valable que 3 minutes. La session créée sur le téléphone est indépendante de celle du poste central : vous pouvez la révoquer séparément depuis *Paramètres › Sécurité* (liste des sessions actives).
+
 ## 12. Sauvegarder et restaurer
 
 Ouvrez **Paramètres › Sauvegardes**.

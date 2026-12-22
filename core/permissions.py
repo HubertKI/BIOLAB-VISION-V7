@@ -115,6 +115,8 @@ API_RBAC_MATRIX = {
     "/api/rattrapage": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
     "/api/rattrapage/resultat": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
     "/api/rattrapage/supprimer": ("DIRECTEUR", "CENSEUR", "PROFESSEUR"),
+    "/api/qr_pairing/generer": ALL_ROLES,
+    "/api/qr_pairing/etat": ALL_ROLES,
     # Finances
     "/api/caisse": ("DIRECTEUR", "INTENDANT"),
     "/api/paiements": ("DIRECTEUR", "INTENDANT"),

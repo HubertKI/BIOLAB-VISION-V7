@@ -66,6 +66,8 @@ from core.authentication import (
     validate_and_touch_session,
     check_login_rate_limit,
     record_login_attempt,
+    build_secure_session_cookie,
+    create_user_session,
 )
 from core.backup import (
     ensure_daily_automatic_backup,
@@ -94,6 +96,7 @@ from core import caisse as caisse_mod
 from core import vie_scolaire_plus as vsp
 from core import cahier_textes as ct
 from core import rattrapage as rtg
+from core import qr_pairing as qrp
 from core.caisse import neutralize_workbook_formulas as _neutralize_formulas
 from routes.sync_crypto import (
     sign_biolab_pack_secure,
@@ -2328,6 +2331,11 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             self._send_json({"ok": True, "user": user})
             return
 
+        if path == "/api/qr_pairing/etat":
+            token = (qs.get("token", [""])[0] or "").strip()
+            self._send_json({"ok": True, **qrp.etat_token(conn, token, user["id"])})
+            return
+
         if path == "/api/nebula/alertes_securite":
             self._send_json({"ok": True, "alertes": list_active_security_alerts(conn, limit=50)})
             return
@@ -3381,6 +3389,51 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             auth_routes.handle_activate_local_account(self, conn, body, _norm_login_key)
             return
 
+        if path == "/api/qr_pairing/valider":
+            token = str(body.get("token", "")).strip()
+            client_ip = self._client_ip()
+            if not token:
+                self._send_json({"ok": False, "error": "QR invalide."}, status=400)
+                return
+            allowed_rl, lock_msg = check_login_rate_limit(conn, client_ip, "QR_PAIRING")
+            if not allowed_rl:
+                self._send_json({"ok": False, "error": lock_msg}, status=429)
+                return
+            user_id, err = qrp.valider_token(conn, token, client_ip)
+            if err:
+                record_login_attempt(conn, client_ip, "QR_PAIRING", success=False)
+                conn.commit()
+                self._send_json({"ok": False, "error": err}, status=401)
+                return
+            record_login_attempt(conn, client_ip, "QR_PAIRING", success=True)
+            urow = cur.execute(
+                "SELECT id, identifiant, nom_complet, role, enseignant_id, must_change_password, actif FROM utilisateurs WHERE id = ?",
+                (user_id,),
+            ).fetchone()
+            if not urow or not urow["actif"]:
+                conn.commit()
+                self._send_json({"ok": False, "error": "Compte introuvable ou désactivé."}, status=401)
+                return
+            role_norm = "CENSEUR" if urow["role"] == "SCOLARITE" else urow["role"]
+            landing_map = {"DIRECTEUR": "dashboard", "CENSEUR": "eleves", "INTENDANT": "caisse", "PROFESSEUR": "espace_prof"}
+            tok = create_user_session(conn, urow["id"], client_ip=client_ip)
+            log_audit(conn, urow["nom_complet"], "CONNEXION_QR", "Connexion par appairage QR depuis un téléphone")
+            conn.commit()
+            self._send_json(
+                {
+                    "ok": True,
+                    "landing_page": landing_map.get(role_norm, "dashboard"),
+                    "must_change_password": bool(urow["must_change_password"]),
+                    "user": {
+                        "id": urow["id"], "identifiant": urow["identifiant"], "nom_complet": urow["nom_complet"],
+                        "role": role_norm, "enseignant_id": urow["enseignant_id"],
+                        "must_change_password": bool(urow["must_change_password"]),
+                    },
+                },
+                extra_headers={"Set-Cookie": build_secure_session_cookie(tok)},
+            )
+            return
+
         if path == "/api/auth/logout":
             auth_routes.handle_logout(self, conn, self._extract_token(), revoke_all_devices=False)
             return
@@ -3463,6 +3516,12 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
 
         if path == "/api/auth/change_password":
             auth_routes.handle_change_own_password(self, conn, user, body, self._extract_token())
+            return
+
+        if path == "/api/qr_pairing/generer":
+            token, validite = qrp.generer_token(conn, user["id"])
+            conn.commit()
+            self._send_json({"ok": True, "token": token, "validite_secondes": validite})
             return
 
         if path == "/api/nebula/alertes_securite/acquitter":

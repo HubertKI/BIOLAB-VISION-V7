@@ -5027,6 +5027,7 @@ async function resetViergeConfirm() {
 // -------------------- MODALES & RECHERCHE GLOBALE --------------------
 function closeFormModal() {
   document.getElementById("form-modal").classList.remove("open");
+  if (typeof stopQrPairingPolling === "function") stopQrPairingPolling();
 }
 
 function closePrintModal() {
@@ -5101,10 +5102,24 @@ function selectGlobalSearchHit(eleveId, classeId) {
 }
 
 // Démarrage avec animation NEBULA 7.0, détection auto d'imprimantes et routage par profil
+async function tryQrPairingFromUrl() {
+  const qrToken = new URLSearchParams(window.location.search).get("qr");
+  if (!qrToken) return;
+  try {
+    await api("/api/qr_pairing/valider", { method: "POST", body: { token: qrToken } });
+  } catch (err) {
+    showToast(err.message || "QR invalide ou expiré. Reconnectez-vous normalement.", true);
+  } finally {
+    // Le jeton ne doit jamais rester visible dans l'historique du navigateur, qu'il ait réussi ou échoué.
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+}
+
 window.addEventListener("DOMContentLoaded", async () => {
   if (typeof initNebulaSurfaceMode === "function") initNebulaSurfaceMode();
   if (typeof initNebulaSidebarState === "function") initNebulaSidebarState();
   setTimeout(dismissSplashNow, 3000);
+  await tryQrPairingFromUrl();
 
   setupGlobalEvents();
   document.getElementById("login-password")?.addEventListener("keydown", (ev) => {

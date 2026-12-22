@@ -25,6 +25,7 @@ PUBLIC_API_PATHS = frozenset({
     "/api/auth/activer_compte_local",
     "/api/sync/importer_pack_ecole_public",
     "/api/sync/recevoir_reseau",
+    "/api/qr_pairing/valider",
 })
 
 PASSWORD_CHANGE_EXEMPT_PATHS = frozenset({
