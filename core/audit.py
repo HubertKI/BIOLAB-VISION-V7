@@ -6,6 +6,7 @@ et les alertes critiques au Directeur (déverrouillage / modification post-clôt
 
 import os
 import platform
+import shutil
 import sqlite3
 import sys
 from datetime import datetime
@@ -139,6 +140,17 @@ def build_technical_health_status(conn, local_ips=None):
     except ImportError:
         openpyxl_available = False
 
+    DISK_LOW_THRESHOLD_MB = 200
+    try:
+        usage = shutil.disk_usage(os.path.dirname(DB_PATH) or ".")
+        disk_free_mb = round(usage.free / (1024 * 1024))
+        disk_total_mb = round(usage.total / (1024 * 1024))
+        disk_free_pct = round(100.0 * usage.free / usage.total, 1) if usage.total else None
+        disk_low = disk_free_mb < DISK_LOW_THRESHOLD_MB
+    except Exception:
+        disk_free_mb = disk_total_mb = disk_free_pct = None
+        disk_low = False
+
     version = "BIOLAB_VISION 7.4 (BIOLAB NEBULA – Design System 7.0 Hardened)"
     plateforme = f"{platform.system()} {platform.release()}"
     return {
@@ -153,6 +165,10 @@ def build_technical_health_status(conn, local_ips=None):
         "journal_mode": jmode.upper(),
         "foreign_keys": bool(fk_on),
         "db_size_kb": db_size_kb,
+        "disk_free_mb": disk_free_mb,
+        "disk_total_mb": disk_total_mb,
+        "disk_free_pct": disk_free_pct,
+        "disk_low": disk_low,
         "v6_tables_intact": v6_preserved,
         "v6_17_tables_preserved": v6_preserved,
         "v6_canonical_count": len(V6_CANONICAL_TABLES),

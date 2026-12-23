@@ -362,15 +362,16 @@ window.renderParametres = async function renderNebulaParametres(view) {
               <div class="card-title">🔬 État Technique du Logiciel &amp; Base SQLite</div>
               <div class="card-subtitle">${esc(et.software_version)}</div>
             </div>
-            <span class="badge ${et.quick_check === 'ok' && et.v6_17_tables_preserved ? 'badge-green' : 'badge-red'}">
-              ${et.quick_check === 'ok' ? '✅ Système Sain' : '⚠️ Vérifier'}
+            <span class="badge ${et.quick_check === 'ok' && et.v6_17_tables_preserved && !et.disk_low ? 'badge-green' : 'badge-red'}">
+              ${et.quick_check === 'ok' && !et.disk_low ? '✅ Système Sain' : '⚠️ Vérifier'}
             </span>
           </div>
           <div class="card-body" style="font-size:13px;line-height:1.75;">
             • Moteur Python : <strong>${esc(et.python_version)}</strong> · SQLite : <strong>${esc(et.sqlite_version)}</strong> (Mode <code>${esc(et.journal_mode)}</code>)<br/>
             • Plateforme : <strong>${esc(et.os_platform)}</strong> · Bibliothèque Excel hors-ligne : <strong>${et.offline_openpyxl_bundled ? "Embarquée (vendor/openpyxl)" : "Absente"}</strong><br/>
             • Base active : <strong>${et.db_size_kb} Ko</strong> · <strong>${et.tables_total} tables</strong> (dont les <strong>17 tables v6.0 préservées : ${et.v6_17_tables_preserved ? "OUI" : "NON"}</strong>)<br/>
-            • Sauvegardes locales : <strong>${et.backups_count}</strong> · Migrations appliquées : <strong>${(et.migrations || []).map((m) => m.version).join(", ") || "Base initiale"}</strong>
+            • Espace disque disponible : <strong style="${et.disk_low ? "color:#dc2626;" : ""}">${et.disk_free_mb !== null ? `${(et.disk_free_mb / 1024).toFixed(1)} Go sur ${(et.disk_total_mb / 1024).toFixed(1)} Go (${et.disk_free_pct}%)` : "Inconnu"}</strong>${et.disk_low ? ' <span class="badge badge-red">⚠️ Faible — libérez de la place</span>' : ""}<br/>
+            • Sauvegardes locales : <strong>${et.backups_count}</strong> (dernière : ${esc(et.latest_backup)}) · Migrations appliquées : <strong>${(et.migrations || []).map((m) => m.version).join(", ") || "Base initiale"}</strong>
           </div>
         </div>
 
