@@ -241,6 +241,13 @@ La restauration remplace la base active. Elle doit être effectuée uniquement a
 
 Pour un essai, utilisez toujours une copie de la base et non la base de production.
 
+### Migration vers un nouveau PC
+
+En cas de changement de matériel, *Paramètres › Sauvegardes* propose une section dédiée :
+
+1. **Sur l'ancien poste**, téléchargez la base via « 💾 Télécharger sur Clé USB (.db) » et copiez le fichier sur une clé USB.
+2. **Sur le nouveau poste**, installez BIOLAB_VISION normalement, terminez l'Assistant de Premier Lancement, puis revenez sur cette page et **importez** le fichier depuis la clé USB. Il est automatiquement vérifié et ajouté à la liste des sauvegardes restaurables : il ne reste qu'à cliquer sur « ♻️ Restaurer ».
+
 ### Chiffrement automatique des sauvegardes
 
 Dans *Paramètres › Sauvegardes*, le Directeur peut définir une **phrase secrète fixe** (au moins 8 caractères). Une fois activée :

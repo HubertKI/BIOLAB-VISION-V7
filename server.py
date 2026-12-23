@@ -4616,6 +4616,43 @@ class CEGDiaboHandler(BaseHTTPRequestHandler):
             self._send_json(ver, status=200 if ver.get("ok") else 400)
             return
 
+        if path == "/api/nebula/backups/importer_fichier":
+            if not self._require_roles(user, ("DIRECTEUR",)):
+                return
+            import base64 as _b64
+            orig_name = os.path.basename(str(body.get("filename", "")).strip())
+            ext = os.path.splitext(orig_name)[1].lower()
+            if ext not in (".db", ".biolab_enc"):
+                self._send_json({"ok": False, "error": "Seuls les fichiers .db ou .biolab_enc peuvent être importés."}, status=400)
+                return
+            try:
+                raw_bytes = _b64.b64decode(str(body.get("contenu_base64", "")), validate=True)
+            except Exception:
+                self._send_json({"ok": False, "error": "Fichier illisible (encodage invalide)."}, status=400)
+                return
+            if not raw_bytes:
+                self._send_json({"ok": False, "error": "Fichier vide."}, status=400)
+                return
+            safe_base = "".join(ch for ch in os.path.splitext(orig_name)[0] if ch.isalnum() or ch in ("-", "_"))[:40] or "fichier"
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            new_filename = f"Importe_{stamp}_{safe_base}{ext}"
+            os.makedirs(BACKUP_DIR, exist_ok=True)
+            dest_fp = os.path.join(BACKUP_DIR, new_filename)
+            with open(dest_fp, "wb") as f_imp:
+                f_imp.write(raw_bytes)
+            ver_imp = verify_backup_file(dest_fp, passphrase=get_backup_passphrase(conn))
+            if not ver_imp.get("ok"):
+                try:
+                    os.remove(dest_fp)
+                except Exception:
+                    pass
+                self._send_json({"ok": False, "error": ver_imp.get("error") or "Fichier invalide ou corrompu."}, status=400)
+                return
+            log_audit(conn, actor, "IMPORT_FICHIER_SAUVEGARDE", f"Fichier importé pour restauration : {new_filename}")
+            conn.commit()
+            self._send_json({"ok": True, "filename": new_filename, **ver_imp})
+            return
+
         if path == "/api/nebula/backups/restaurer":
             if not self._require_roles(user, ("DIRECTEUR",)):
                 return

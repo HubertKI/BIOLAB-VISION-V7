@@ -278,6 +278,24 @@ window.renderParametres = async function renderNebulaParametres(view) {
         <strong>🔌 Copie automatique sur clé USB (v7.7) :</strong> créez une seule fois un dossier nommé <code>BIOLAB_SAUVEGARDES</code> à la racine de la clé USB dédiée. Tant que cette clé est branchée sur ce poste, la sauvegarde quotidienne y est recopiée automatiquement (14 dernières copies conservées). Les autres clés ne sont jamais modifiées.
       </div>
 
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">💻 Migration vers un nouveau PC</div>
+            <div class="card-subtitle">Changement de matériel : transférer toutes les données en 2 étapes</div>
+          </div>
+        </div>
+        <div class="card-body" style="font-size:13px;line-height:1.7;">
+          <strong>1. Sur l'ancien poste :</strong> cliquez sur « 💾 Télécharger sur Clé USB (.db) » ci-dessus, et copiez le fichier sur une clé USB.<br/>
+          <strong>2. Sur le nouveau poste :</strong> installez BIOLAB_VISION normalement, terminez l'Assistant de Premier Lancement, puis revenez sur cette page et importez le fichier ci-dessous :
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;">
+            <input type="file" id="migration-file-input" accept=".db,.biolab_enc" class="input" style="max-width:360px;" />
+            <button class="btn btn-primary" onclick="importerFichierMigration()">📥 Importer ce fichier</button>
+          </div>
+          <div id="migration-import-result" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
       <div class="pl-alert-card ${chiffAuto ? "vert" : "ambre"}" style="align-items:flex-start;flex-direction:column;gap:10px;">
         <div style="display:flex;gap:12px;align-items:center;">
           <span style="font-size:20px;">${chiffAuto ? "🔒" : "🔓"}</span>
@@ -683,6 +701,47 @@ async function createVerifiedBackupNow() {
   if (typeof refreshNebulaNotificationCenter === "function") refreshNebulaNotificationCenter();
   showToast("Point de sauvegarde créé et vérifié par PRAGMA integrity_check + SHA-256 !");
   renderParametres(document.getElementById("app-view"));
+}
+
+function _readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result || "";
+      const commaIdx = result.indexOf(",");
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error("Impossible de lire ce fichier."));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function importerFichierMigration() {
+  const input = document.getElementById("migration-file-input");
+  const file = input?.files?.[0];
+  const resultZone = document.getElementById("migration-import-result");
+  if (!file) return showToast("Choisissez d'abord un fichier .db ou .biolab_enc.", true);
+  if (file.size > 60 * 1024 * 1024) return showToast("Ce fichier dépasse 60 Mo : vérifiez qu'il s'agit bien d'une sauvegarde BIOLAB_VISION.", true);
+  try {
+    if (resultZone) resultZone.innerHTML = `<span style="color:#9FB2D4;">Import et vérification en cours…</span>`;
+    const contenu_base64 = await _readFileAsBase64(file);
+    const res = await api("/api/nebula/backups/importer_fichier", {
+      method: "POST",
+      body: { filename: file.name, contenu_base64 },
+    });
+    if (resultZone) {
+      resultZone.innerHTML = `
+        <div class="pl-alert-card vert">✅ <div>
+          <strong>Fichier importé et vérifié (${res.nb_eleves} élève(s), ${res.nb_notes} note(s)).</strong>
+          <div style="margin-top:6px;"><button class="btn btn-sm btn-primary" onclick="restoreVerifiedBackupConfirm('${esc(res.filename)}')">♻️ Restaurer maintenant</button></div>
+        </div></div>
+      `;
+    }
+    showToast("Fichier importé avec succès. Vous pouvez maintenant le restaurer.");
+  } catch (err) {
+    if (resultZone) resultZone.innerHTML = `<div class="pl-alert-card rouge">❌ ${esc(err.message)}</div>`;
+    showToast(err.message, true);
+  }
 }
 
 async function activerChiffrementAutoSauvegardes() {
