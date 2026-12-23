@@ -220,6 +220,10 @@ Le QR est **à usage unique** et n'est valable que 3 minutes. La session créée
 
 Ouvrez **Paramètres › Sauvegardes**.
 
+### Contrôle d'intégrité automatique en fonctionnement
+
+En plus des vérifications effectuées à chaque sauvegarde, le logiciel contrôle discrètement l'état de la base active toutes les 4 heures pendant qu'il fonctionne, sans jamais interrompre le service. Si une anomalie est détectée, une alerte **CRITIQUE** apparaît dans le bandeau « 🔔 Alertes » du Directeur, avec la consigne de restaurer la dernière sauvegarde saine.
+
 ### Sauvegardes recommandées
 
 - créez une sauvegarde locale vérifiée avant une opération importante ;

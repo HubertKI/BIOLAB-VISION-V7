@@ -5079,13 +5079,47 @@ def _wait_and_open_cockpit(port: int, scheme: str = "http"):
     _open_windows_cockpit_url(url)
 
 
+def _run_periodic_integrity_check():
+    """
+    Contrôle d'intégrité SQLite sur la base active (lecture seule, sans interrompre le service :
+    le mode WAL autorise cette lecture pendant que le logiciel continue de fonctionner normalement).
+    En cas d'anomalie, une alerte CRITIQUE est déposée pour le Directeur (bandeau « Alertes »),
+    l'invitant à restaurer la dernière sauvegarde saine depuis Paramètres > Sauvegardes.
+    """
+    verif = verify_sqlite_backup_integrity(DB_PATH)
+    if verif.get("ok"):
+        return
+    try:
+        conn_chk = get_connection()
+        try:
+            record_security_alert(
+                conn_chk,
+                "INTEGRITE_BASE",
+                f"Contrôle périodique d'intégrité en échec : {verif.get('error')}. "
+                "Restaurez la dernière sauvegarde saine depuis Paramètres > Sauvegardes.",
+                niveau="CRITIQUE",
+            )
+            conn_chk.commit()
+        finally:
+            conn_chk.close()
+        print(f"[Intégrité] ⚠️ Anomalie détectée : {verif.get('error')}", flush=True)
+    except Exception as exc_alert:
+        try:
+            print(f"[Intégrité] Anomalie détectée mais alerte non enregistrée : {exc_alert}", flush=True)
+        except Exception:
+            pass
+
+
 def _auto_backup_loop():
     """
     Sauvegarde quotidienne automatique (sqlite3.backup), 14 copies conservées, vérifiée toutes les 10 min
     (coût négligeable : rien n'est refait si la copie du jour existe), puis copie vers la clé USB
-    « BIOLAB_SAUVEGARDES » si elle est branchée (v7.7).
+    « BIOLAB_SAUVEGARDES » si elle est branchée (v7.7). Un contrôle d'intégrité de la base active est
+    également effectué toutes les 4 heures de fonctionnement (v7.13), indépendamment des sauvegardes.
     """
     from core.backup import copy_daily_backups_to_usb
+    INTEGRITY_CHECK_EVERY_ITER = 24  # 24 × 10 min = 4 heures
+    iteration = 0
     while True:
         try:
             res_b = ensure_daily_automatic_backup(keep_days=14)
@@ -5104,6 +5138,15 @@ def _auto_backup_loop():
                 print(f"[Sauvegarde auto] Copie USB impossible : {exc_u}", flush=True)
             except Exception:
                 pass
+        if iteration % INTEGRITY_CHECK_EVERY_ITER == 0:
+            try:
+                _run_periodic_integrity_check()
+            except Exception as exc_i:
+                try:
+                    print(f"[Intégrité] Contrôle périodique impossible : {exc_i}", flush=True)
+                except Exception:
+                    pass
+        iteration += 1
         time.sleep(600)
 
 
